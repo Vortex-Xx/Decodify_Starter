@@ -65,14 +65,16 @@ Record at 1080p or 720p with browser DevTools Console briefly visible during the
 
 ## Segment 4 (3:30–4:30) — Runtime AI & Offline Proof (+15% Track)
 
-**On screen:** Browser + terminal side by side (DevTools Console open).
-1. **Online (if gateway running):** Trigger Oracle hints after deaths (note small `AI` badge) and press `G` on Level Select to generate a Challenge Room ("decoding..." → playable room).
-2. **Offline Proof (CRITICAL):** Stop the local AI gateway (or unset `.env.local` and restart `npm run dev`). Reload the page, open DevTools Console, talk to the Oracle, and press `G` on Level Select (or play a full level).
-   - Point directly at the clean DevTools Console: **zero red network errors** (`aiEnabled()` gates every request).
-   - Show the Oracle still gives authored log-style hints and the game plays start-to-finish without interruption.
+**On screen:** Browser + DevTools side by side (Console + Network tab filtered to `llm`).
+1. **Online (if gateway running):** Enter any World 2/3 level and walk up to the Oracle — show the purple **`AI`** badge once model lines arrive, then die 3 times to show a cause-specific Tier 1 hint + bobbing `!` marker. Press `G` on Level Select to generate a Challenge Room ("decoding..." → playable room).
+2. **Offline Proof (exact steps from `docs/AI.md`):**
+   - Delete or rename `.env.local` (or stop the gateway) and restart `npm run dev`.
+   - Open **DevTools → Network** and filter by `llm` (and keep Console visible).
+   - Play **2-2 Packet Loss** and die 3 times.
+   - Show the Oracle displaying the bobbing `!` marker and switching to its Tier 1 authored hint while the Network tab shows **zero `llm` requests** and the Console stays completely clean.
 
 **Say:**
-> "Our AI principle is one sentence: *the model decides the wording and the room parameters; the game guarantees validity, solvability, and playability.* When the gateway is turned off or `.env.local` isn't present, `aiEnabled()` skips every network call—zero red console errors, seamless authored hints, and guaranteed solvable preset rooms."
+> "Our AI principle is one sentence: *the model decides the wording and the room parameters; the game guarantees validity, solvability, and playability.* With `.env.local` removed, `aiEnabled()` skips every network call—zero `llm` requests in the Network tab, zero red console errors, and the Oracle seamlessly delivers death-tier authored hints."
 
 ---
 

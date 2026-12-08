@@ -56,6 +56,7 @@
       "x": 9,
       "y": 31,
       "name": "Oracle",
+      "texture": "cipher-oracle",
       "lines": [
         "[WARN] Stack overflow on Frostbyte Spire 2-4.",
         "[INFO] Flip X mid-jump to climb alternating 0/1 stairs.",

@@ -41,6 +41,7 @@
       "x": 6,
       "y": 16,
       "name": "Oracle",
+      "texture": "cipher-oracle",
       "lines": [
         "[ROOT] Entering Core Dump — final relay ahead.",
         "[INFO] Gather all 5 data shards to breach Root Firewall.",
@@ -234,6 +235,8 @@
       "x": 106,
       "y": 16,
       "name": "Oracle",
+      "texture": "cipher-oracle",
+      "adaptive": false,
       "lines": [
         "[OK] Root Firewall breached. All 5 shards verified.",
         "[INFO] Touch the Core Relay to restore Frostbyte Peaks.",

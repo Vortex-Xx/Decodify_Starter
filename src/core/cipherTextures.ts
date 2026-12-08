@@ -14,6 +14,7 @@ export const CIPHER_TEX = {
   checkpointOn: 'cipher-checkpoint-on',
   glitch: 'cipher-glitch',
   pulse: 'cipher-pulse',
+  oracle: 'cipher-oracle',
 } as const;
 
 export const PHASE_COLORS = { 0: '#3fe0ff', 1: '#ff9f3f' } as const;
@@ -329,6 +330,63 @@ function drawPulse(ctx: Ctx): void {
   ctx.fillRect(29, 0, 1, 32);
 }
 
+function drawOracle(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Floating cyan hologram data-ring at base
+  ctx.fillStyle = 'rgba(63, 224, 255, 0.35)';
+  ctx.fillRect(8, 28, 16, 2);
+  ctx.fillStyle = '#64f4ff';
+  ctx.fillRect(10, 29, 12, 1);
+
+  // Overhead signal diamond halo
+  ctx.fillStyle = '#3fe0ff';
+  ctx.fillRect(15, 1, 2, 4);
+  ctx.fillRect(14, 2, 4, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(15, 2, 2, 2);
+
+  // Hooded sysadmin hologram cloak (outer glow + deep slate shell)
+  ctx.fillStyle = '#071320';
+  ctx.fillRect(6, 7, 20, 19);
+  ctx.fillRect(8, 5, 16, 2);
+
+  ctx.fillStyle = '#123954';
+  ctx.fillRect(7, 8, 18, 17);
+  ctx.fillRect(9, 6, 14, 2);
+
+  // Cyan holographic shoulder/hood highlight
+  ctx.fillStyle = '#3fe0ff';
+  ctx.fillRect(9, 6, 14, 1);
+  ctx.fillRect(7, 8, 2, 15);
+  ctx.fillRect(23, 8, 2, 15);
+  ctx.fillStyle = '#9be8ff';
+  ctx.fillRect(10, 7, 12, 1);
+
+  // Dark CRT visor screen inside hood
+  ctx.fillStyle = '#060d18';
+  ctx.fillRect(10, 10, 12, 8);
+
+  // Glowing mint-cyan terminal eyes
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(12, 13, 3, 2);
+  ctx.fillRect(17, 13, 3, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(12, 13, 1, 1);
+  ctx.fillRect(17, 13, 1, 1);
+
+  // Holographic scanlines across lower cloak
+  ctx.fillStyle = 'rgba(126, 242, 208, 0.38)';
+  ctx.fillRect(10, 20, 12, 1);
+  ctx.fillRect(11, 23, 10, 1);
+
+  // Trailing pixelated ghost hem
+  ctx.fillStyle = '#256c91';
+  ctx.fillRect(8, 25, 4, 2);
+  ctx.fillRect(14, 25, 4, 2);
+  ctx.fillRect(20, 25, 4, 2);
+}
+
 /** Register every CIPHER_TEX key. Safe to call more than once. */
 export function createCipherTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, CIPHER_TEX.block0, 32, 32, (c) => drawPhaseBlock(c, 0));
@@ -340,4 +398,5 @@ export function createCipherTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, CIPHER_TEX.checkpointOn, 32, 48, (c) => drawCheckpoint(c, true));
   makeCanvas(scene, CIPHER_TEX.glitch, 32, 32, drawGlitch);
   makeCanvas(scene, CIPHER_TEX.pulse, 32, 32, drawPulse);
+  makeCanvas(scene, CIPHER_TEX.oracle, 32, 32, drawOracle);
 }

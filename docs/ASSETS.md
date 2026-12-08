@@ -36,6 +36,7 @@ Colour-blind safe: phase `0` and `1` blocks combine distinct hues, distinct corn
 | `cipher-checkpoint-off` / `on` | 32×48 | Relay checkpoint flag — muted slate when inactive, glowing teal with signal arc when active. |
 | `cipher-glitch` | 32×32 | Glitch bug — violet jagged cyber-hull with cyan/magenta chromatic aberration slices and glowing eyes. |
 | `cipher-pulse` | 32×32 | Frost Pulse beam — layered icy plasma field with hot white-cyan filament core. |
+| `cipher-oracle` | 32×32 | Oracle NPC — hooded holographic sysadmin terminal with glowing mint-cyan visor eyes, scanlines, and data halo. |
 
 ### Atmosphere & Effects (`src/core/background.ts`, `src/systems/Juice.ts`)
 

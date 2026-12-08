@@ -39,6 +39,7 @@
       "x": 6,
       "y": 14,
       "name": "Oracle",
+      "texture": "cipher-oracle",
       "lines": [
         "[WARN] Packet loss detected across night relay 2-2.",
         "[INFO] Glitch bugs stutter mid-flight. Stomp during freeze.",

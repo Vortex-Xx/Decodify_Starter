@@ -42,6 +42,7 @@
       "x": 6,
       "y": 17,
       "name": "Oracle",
+      "texture": "cipher-oracle",
       "lines": [
         "[ALERT] Firewall active ahead. 3 data shards required.",
         "[INFO] Search upper ledges and vaults to locate shards.",

@@ -39,6 +39,7 @@
       "x": 6,
       "y": 14,
       "name": "Oracle",
+      "texture": "cipher-oracle",
       "lines": [
         "[BOOT] Relay signal lost across Frostbyte Peaks.",
         "[INFO] Press X or E to flip world phase (0 / 1).",
