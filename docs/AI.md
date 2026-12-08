@@ -37,6 +37,28 @@ rejected. Results are cached per `level:tier:cause`, and a reply is applied
 only if the same Oracle is still alive in the same level. Nothing in the game
 loop ever awaits the model.
 
+## Challenge Room generator (`G` on Level Select)
+
+| Piece         | File                   | What it does                                                                        |
+| :------------ | :--------------------- | :---------------------------------------------------------------------------------- |
+| Params (pure) | `src/logic/roomGen.ts` | `clampParams` coerces any input; `buildRoom` builds a room solvable by construction |
+| Proof (pure)  | `src/logic/reach.ts`   | Reachability graph of standable cells with jump limits from the contract            |
+| Entry point   | `src/ai/rooms.ts`      | `generateChallengeRoom({ prompt })` → `{ levelId, source }`, never rejects          |
+
+**The model only picks parameters:** seed, theme, length (40-90), difficulty
+(1-5), phase density, glitches (0-3), shards (0-3) and a name. Out-of-range or
+garbage values are clamped; unusable replies fall back to a preset.
+**The game owns the geometry:** rooms are assembled from segments sized inside
+the physics limits (gaps <= 4, steps <= 3, 5-tile spring ledges, phase bridges
+over unjumpable pits, phase-0 walls, fair pulse corridors), always end on flat
+ground at a goal, and pass `validateLevel` before `registerLevel('gen-N')`.
+`tests/unit/roomGen.test.ts` builds 300 seeds × 5 difficulties and asserts zero
+validator errors and a reachable goal (and shards) for every one, and has
+negative tests showing the checker rejects unjumpable gaps and locked shards.
+
+Offline, `G` still works: it builds a preset room from a time-based seed with
+no network request (`source: 'preset'`).
+
 ## Run it with a gateway
 
 ```bash

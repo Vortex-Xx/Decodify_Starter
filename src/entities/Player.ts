@@ -155,9 +155,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /**
+   * Full spring launch (about 8 tiles, docs/CONTRACT.md section 5). Not
+   * cuttable: walking onto a spring without holding jump must still reach the
+   * ledge it was placed for.
+   */
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    this.jumpCutDone = true;
   }
 
   /**
