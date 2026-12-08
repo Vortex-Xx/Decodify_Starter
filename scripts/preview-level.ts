@@ -334,6 +334,20 @@ function previewLevel(filePath: string): number {
   }
 
   for (const upper of ledges) {
+    // Skip rise warning if another ledge at the same or slightly higher elevation is already within horizontal reach
+    let hasLateralAccess = false;
+    for (const neighbor of ledges) {
+      if (neighbor === upper) continue;
+      if (neighbor.y <= upper.y && upper.y - neighbor.y <= 3) {
+        const horizGap = Math.max(0, upper.x0 - neighbor.x1 - 1, neighbor.x0 - upper.x1 - 1);
+        if (horizGap <= 4) {
+          hasLateralAccess = true;
+          break;
+        }
+      }
+    }
+    if (hasLateralAccess) continue;
+
     // Find nearest lower ledge within horizontal reach (<= 4 tiles)
     let bestRise = Infinity;
     let hasSpringNear = false;
