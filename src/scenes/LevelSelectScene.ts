@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { aiEnabled } from '@/ai/client';
-import { generateChallengeRoom } from '@/ai/rooms';
+import { openRoomPrompt } from '@/ai/RoomPromptOverlay';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
@@ -403,14 +403,24 @@ export class LevelSelectScene extends Phaser.Scene {
     sfx.play('select');
 
     this.challengeBg?.setFillStyle(0x241d42, 0.98).setStrokeStyle(2, 0xffd166, 0.95);
-    this.challengeLabel?.setText('decoding...').setColor('#ffd166');
+    this.challengeLabel?.setText('describe your room...').setColor('#ffd166');
 
-    void generateChallengeRoom().then(({ levelId, source }) => {
-      this.generating = false;
-      if (!this.sys?.isActive()) return;
-      this.flashToast(source === 'ai' ? 'CHALLENGE ROOM DECODED (AI)' : 'CHALLENGE ROOM READY');
-      gameState.startRun(levelId);
-      this.scene.start(SCENES.GAME, { levelId });
+    // Typed request box (src/ai/RoomPromptOverlay.ts): the AI designs the
+    // room, or the offline keyword decoder does. Hotkeys are blocked while open.
+    openRoomPrompt(this, {
+      onReady: ({ levelId, source }) => {
+        this.generating = false;
+        this.flashToast(source === 'ai' ? 'CHALLENGE ROOM DECODED (AI)' : 'CHALLENGE ROOM READY');
+        gameState.startRun(levelId);
+        this.scene.start(SCENES.GAME, { levelId });
+      },
+      onClose: () => {
+        this.generating = false;
+        this.challengeBg?.setFillStyle(0x16243d, 0.94).setStrokeStyle(2, 0x7ef2ff, 0.78);
+        this.challengeLabel
+          ?.setText(aiEnabled() ? '[G]  CHALLENGE ROOM  (AI)' : '[G]  CHALLENGE ROOM')
+          .setColor('#7ef2ff');
+      },
     });
   }
 
