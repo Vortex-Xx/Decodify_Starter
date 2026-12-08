@@ -281,9 +281,26 @@ function previewLevel(filePath: string): number {
             maxSubGap = Math.max(maxSubGap, x - prevBridgeX - 1);
 
             if (maxSubGap > 4) {
-              warnings.push(
-                `Row ${y}: gap of ${gap} tiles between x=${lastStandX} and x=${x} (largest unbridged span is ${maxSubGap} > 4).`,
-              );
+              // Ignore unrelated elevated shelves far apart when solid ground runs beneath them
+              let hasPitBelow = false;
+              for (let gx = lastStandX + 1; gx < x; gx++) {
+                let floorBelow = false;
+                for (let fy = y + 1; fy < height; fy++) {
+                  if (isStandableBase(gx, fy)) {
+                    floorBelow = true;
+                    break;
+                  }
+                }
+                if (!floorBelow) {
+                  hasPitBelow = true;
+                  break;
+                }
+              }
+              if (hasPitBelow || gap <= 12) {
+                warnings.push(
+                  `Row ${y}: gap of ${gap} tiles between x=${lastStandX} and x=${x} (largest unbridged span is ${maxSubGap} > 4).`,
+                );
+              }
             } else if (usedDynamic) {
               notes.push(
                 `Row ${y}: ${gap}-tile gap (x=${lastStandX + 1}..${x - 1}) is bridged by phase/moving platforms (max sub-gap ${maxSubGap}).`,
