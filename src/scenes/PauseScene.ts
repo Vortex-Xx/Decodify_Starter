@@ -1,11 +1,14 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
-import { Button } from '@/ui/Button';
+import { sfx } from '@/systems/AudioManager';
+import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
+import { Button } from '@/ui/Button';
 
-/** Pause overlay. Runs above the frozen game scene. */
+/** Pause overlay with controls cheat-sheet and live audio mute status. */
 export class PauseScene extends Phaser.Scene {
   private levelId = '1-1';
+  private muteStatus!: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.PAUSE);
@@ -16,15 +19,15 @@ export class PauseScene extends Phaser.Scene {
     input.clearTransient();
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x050914, 0.78)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay - 1);
 
     this.add
-      .text(GAME.WIDTH / 2, 132, 'PAUSED', {
+      .text(GAME.WIDTH / 2, 92, 'PAUSED', {
         fontFamily: GAME.FONT,
-        fontSize: '52px',
+        fontSize: '48px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#0b1220',
@@ -33,17 +36,73 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
+    // Left column: actions
+    const leftX = GAME.WIDTH / 2 - 165;
+    new Button(this, leftX, 206, 'Resume', {
       primary: true,
       onClick: () => this.resume(),
     });
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', { onClick: () => this.restart() });
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    new Button(this, leftX, 268, 'Restart level', { onClick: () => this.restart() });
+    new Button(this, leftX, 330, 'Quit to level select', { onClick: () => this.quit() });
 
-    this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
+    this.muteStatus = this.add
+      .text(leftX, 392, '', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#7ef2d0',
+        backgroundColor: '#132033dd',
+        padding: { x: 12, y: 7 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        sfx.setMuted(!sfx.isMuted());
+        this.refreshMuteStatus();
+      });
+    this.refreshMuteStatus();
+
+    // Right column: controls cheat-sheet
+    const rightX = GAME.WIDTH / 2 + 170;
+    this.add
+      .rectangle(rightX, 294, 300, 240, 0x0f1a2d, 0.92)
+      .setStrokeStyle(2, 0x3fe0ff, 0.45)
+      .setDepth(DEPTH.overlay - 1);
+
+    this.add
+      .text(rightX, 194, 'CONTROLS', {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#64f4ff',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    const cheatSheet = [
+      'A / D or ← →    Move',
+      'SPACE / W / Z   Jump',
+      'X / E           Phase Shift (0/1)',
+      'M               Mute / Unmute',
+      'R               Full Restart',
+      'ESC / P         Pause / Resume',
+      '~               Physics Tuning',
+    ];
+    this.add
+      .text(rightX - 130, 218, cheatSheet.join('\n'), {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#dbe7ff',
+        lineSpacing: 11,
+      })
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.overlay);
+
+    this.add
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 32, 'ESC / P  resume      R  restart      M  mute      Q  quit', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
         color: '#c9d6e8',
       })
       .setOrigin(0.5)
@@ -55,12 +114,28 @@ export class PauseScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-Q', () => this.quit());
   }
 
+  override update(): void {
+    this.refreshMuteStatus();
+  }
+
+  private refreshMuteStatus(): void {
+    const muted = sfx.isMuted();
+    const label = muted ? 'AUDIO: MUTED  [M]' : 'AUDIO: ON     [M]';
+    if (this.muteStatus.text !== label) {
+      this.muteStatus.setText(label);
+      this.muteStatus.setColor(muted ? '#ff9aa8' : '#7ef2d0');
+    }
+  }
+
   private resume(): void {
+    sfx.play('select');
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }
 
   private restart(): void {
+    sfx.play('select');
+    gameState.freshLevel(this.levelId);
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
@@ -69,6 +144,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private quit(): void {
+    sfx.play('select');
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
