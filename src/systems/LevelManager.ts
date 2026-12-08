@@ -77,7 +77,38 @@ export class LevelManager {
     return kindForChar(this.def, char);
   }
 
+  private tileTexturesForTheme(): { top: string; fill: string; oneway: string } {
+    const theme: string = this.def.theme ?? 'meadow';
+    if (theme === 'frost') {
+      return {
+        top: TEX.tileFrostTop,
+        fill: TEX.tileFrostDirt,
+        oneway: TEX.tileFrostOneway,
+      };
+    }
+    if (theme === 'night') {
+      return {
+        top: TEX.tileNightTop,
+        fill: TEX.tileNightDirt,
+        oneway: TEX.tileFrostOneway,
+      };
+    }
+    if (theme === 'cave') {
+      return {
+        top: TEX.tileCaveTop,
+        fill: TEX.tileCaveDirt,
+        oneway: TEX.tileOneway,
+      };
+    }
+    return {
+      top: TEX.tileGrass,
+      fill: TEX.tileDirt,
+      oneway: TEX.tileOneway,
+    };
+  }
+
   private buildTiles(): void {
+    const tiles = this.tileTexturesForTheme();
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -91,12 +122,12 @@ export class LevelManager {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
+              .image(px, py, exposedTop ? tiles.top : tiles.fill)
               .setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add.image(px, py, tiles.oneway).setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));

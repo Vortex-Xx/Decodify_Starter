@@ -26,6 +26,13 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  tileFrostTop: 'tile-frost-top',
+  tileFrostDirt: 'tile-frost-dirt',
+  tileFrostOneway: 'tile-frost-oneway',
+  tileNightTop: 'tile-night-top',
+  tileNightDirt: 'tile-night-dirt',
+  tileCaveTop: 'tile-cave-top',
+  tileCaveDirt: 'tile-cave-dirt',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -125,6 +132,130 @@ function drawOneway(ctx: Ctx): void {
   ctx.fillRect(23, 14, 3, 4);
 }
 
+function drawFrostDirt(ctx: Ctx): void {
+  ctx.fillStyle = '#2d4059';
+  ctx.fillRect(0, 0, 32, 32);
+
+  ctx.fillStyle = 'rgba(15, 25, 42, 0.28)';
+  ctx.fillRect(0, 22, 32, 10);
+
+  const rand = seededRandom(19);
+  ctx.fillStyle = 'rgba(147, 213, 255, 0.16)';
+  for (let i = 0; i < 8; i++) {
+    ctx.fillRect(Math.floor(rand() * 26), 6 + Math.floor(rand() * 22), 4, 2);
+  }
+  ctx.fillStyle = 'rgba(10, 20, 35, 0.24)';
+  for (let i = 0; i < 7; i++) {
+    ctx.fillRect(Math.floor(rand() * 27), 8 + Math.floor(rand() * 20), 3, 2);
+  }
+
+  ctx.strokeStyle = 'rgba(130, 185, 230, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+}
+
+function drawFrostTop(ctx: Ctx): void {
+  drawFrostDirt(ctx);
+
+  // crisp snow drift cap
+  ctx.fillStyle = '#d8efff';
+  ctx.fillRect(0, 0, 32, 9);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 32, 5);
+  ctx.fillStyle = '#8ccdf2';
+  ctx.fillRect(0, 8, 32, 2);
+
+  // icicle / snow overhang teeth
+  ctx.fillStyle = '#d8efff';
+  for (let i = 0; i < 4; i++) {
+    const x = 2 + i * 8;
+    ctx.fillRect(x, 9, 4, 3);
+    ctx.fillStyle = '#9dd8ff';
+    ctx.fillRect(x + 1, 12, 2, 2);
+    ctx.fillStyle = '#d8efff';
+  }
+}
+
+function drawFrostOneway(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#4e7ca0';
+  ctx.fillRect(0, 6, 32, 8);
+  ctx.fillStyle = '#e8f6ff';
+  ctx.fillRect(0, 5, 32, 3);
+  ctx.fillStyle = '#8ad4ff';
+  ctx.fillRect(0, 8, 32, 2);
+  ctx.fillStyle = 'rgba(10, 20, 35, 0.32)';
+  ctx.fillRect(0, 12, 32, 2);
+  ctx.fillRect(5, 14, 3, 4);
+  ctx.fillRect(24, 14, 3, 4);
+}
+
+function drawNightDirt(ctx: Ctx): void {
+  ctx.fillStyle = '#182038';
+  ctx.fillRect(0, 0, 32, 32);
+
+  ctx.fillStyle = 'rgba(8, 12, 24, 0.35)';
+  ctx.fillRect(0, 22, 32, 10);
+
+  // faint cyan circuit traces inside dark stone
+  ctx.fillStyle = 'rgba(72, 219, 251, 0.14)';
+  ctx.fillRect(4, 14, 10, 1);
+  ctx.fillRect(14, 14, 1, 8);
+  ctx.fillRect(14, 22, 12, 1);
+  ctx.fillRect(22, 8, 6, 1);
+
+  ctx.strokeStyle = 'rgba(110, 145, 220, 0.2)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+}
+
+function drawNightTop(ctx: Ctx): void {
+  drawNightDirt(ctx);
+
+  // moonlit frost cap with cyan signal trim
+  ctx.fillStyle = '#9fc5e8';
+  ctx.fillRect(0, 0, 32, 8);
+  ctx.fillStyle = '#d9eeff';
+  ctx.fillRect(0, 0, 32, 4);
+  ctx.fillStyle = '#48dbfb';
+  ctx.fillRect(0, 8, 32, 2);
+
+  ctx.fillStyle = '#9fc5e8';
+  for (let i = 0; i < 4; i++) {
+    const x = 3 + i * 8;
+    ctx.fillRect(x, 9, 3, 2);
+  }
+}
+
+function drawCaveDirt(ctx: Ctx): void {
+  ctx.fillStyle = '#2b2d42';
+  ctx.fillRect(0, 0, 32, 32);
+
+  ctx.fillStyle = 'rgba(10, 10, 20, 0.28)';
+  ctx.fillRect(0, 21, 32, 11);
+
+  const rand = seededRandom(31);
+  ctx.fillStyle = 'rgba(162, 142, 224, 0.14)';
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(Math.floor(rand() * 27), 6 + Math.floor(rand() * 22), 3, 2);
+  }
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+}
+
+function drawCaveTop(ctx: Ctx): void {
+  drawCaveDirt(ctx);
+
+  ctx.fillStyle = '#53587a';
+  ctx.fillRect(0, 0, 32, 8);
+  ctx.fillStyle = '#757ca8';
+  ctx.fillRect(0, 0, 32, 3);
+  ctx.fillStyle = 'rgba(143, 123, 216, 0.45)';
+  ctx.fillRect(4, 7, 6, 2);
+  ctx.fillRect(19, 7, 8, 2);
+}
+
 function drawSpike(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
   ctx.fillStyle = '#3d4450';
@@ -212,28 +343,43 @@ function drawCoin(ctx: Ctx): void {
 
 function drawGoal(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 96);
-  // pole
-  ctx.fillStyle = '#b9c2cc';
-  ctx.fillRect(13, 6, 6, 90);
-  ctx.fillStyle = '#e8eef4';
-  ctx.fillRect(13, 6, 2, 90);
-  // ball on top
-  circle(ctx, 16, 6, 4);
-  ctx.fillStyle = '#ffd166';
+  // relay tower base
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(6, 86, 20, 10);
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(8, 86, 16, 3);
+  // mast
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(13, 10, 6, 78);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(13, 10, 2, 78);
+  // cross-bars
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(9, 44, 14, 3);
+  ctx.fillRect(10, 66, 12, 3);
+  // signal beacon orb
+  circle(ctx, 16, 8, 6);
+  ctx.fillStyle = 'rgba(72, 219, 251, 0.35)';
   ctx.fill();
-  // flag
-  ctx.fillStyle = '#ef476f';
+  circle(ctx, 16, 8, 3.8);
+  ctx.fillStyle = '#64f4ff';
+  ctx.fill();
+  circle(ctx, 15, 7, 1.4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  // red relay pennant
+  ctx.fillStyle = '#e63946';
   ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(31, 18);
-  ctx.lineTo(19, 26);
+  ctx.moveTo(19, 14);
+  ctx.lineTo(31, 21);
+  ctx.lineTo(19, 29);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#ff8ba5';
+  ctx.fillStyle = '#ff7582';
   ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(26, 14);
-  ctx.lineTo(19, 18);
+  ctx.moveTo(19, 14);
+  ctx.lineTo(26, 18);
+  ctx.lineTo(19, 21);
   ctx.closePath();
   ctx.fill();
 }
@@ -311,11 +457,15 @@ function drawWalker(ctx: Ctx): void {
 }
 
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+  // Cipher: winter data-courier in dark slate parka, glowing cyan visor, antenna, and flowing red scarf
+  const ink = '#101826';
+  const parka = '#334b6b';
+  const parkaLight = '#4c6d96';
+  const parkaDark = '#1e2d42';
+  const scarf = '#e63946';
+  const scarfLight = '#ff6b78';
+  const scarfDark = '#a61c28';
+  const shoe = '#1a202c';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -356,70 +506,104 @@ function drawHero(ctx: Ctx): void {
       offB = 4;
     }
 
-    // shoes
+    // trailing red scarf tail (behind body, animated by movement)
+    const tailLift = index === 6 ? -3 : index === 5 ? 2 : isRun ? (phase % 2 === 0 ? -1 : 1) : 0;
+    const tailLen = isRun ? 7 : index === 5 || index === 6 ? 8 : 5;
+    ctx.fillStyle = scarfDark;
+    ctx.fillRect(ox + 9 - tailLen, 18 + bob + tailLift, tailLen, 3);
+    ctx.fillStyle = scarf;
+    ctx.fillRect(ox + 9 - tailLen, 17 + bob + tailLift, tailLen, 2);
+
+    // courier signal antenna on hood
+    const antTilt = isRun ? -1 : index === 6 ? -2 : 0;
+    ctx.strokeStyle = '#9fb8d4';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ox + 15, 7 + bob);
+    ctx.lineTo(ox + 15 + antTilt, 3 + bob);
+    ctx.stroke();
+    circle(ctx, ox + 15 + antTilt, 2.6 + bob, 1.8);
+    ctx.fillStyle = hurt ? '#ff6b6b' : '#64f4ff';
+    ctx.fill();
+
+    // boots
     ctx.fillStyle = shoe;
     rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
     ctx.fill();
     rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
     ctx.fill();
 
-    // body
-    ctx.fillStyle = body;
+    // parka body (same 16x20 silhouette as starter)
+    ctx.fillStyle = parka;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
     ctx.fill();
-    ctx.fillStyle = bodyDark;
+    ctx.fillStyle = parkaLight;
+    rounded(ctx, ox + 10, 8 + bob, 12, 7, 5);
+    ctx.fill();
+    ctx.fillStyle = parkaDark;
     rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
     ctx.fill();
 
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
-
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
+    // dark visor band
+    ctx.fillStyle = '#0f172a';
+    rounded(ctx, ox + 10, 10 + bob, 13, 6, 3);
     ctx.fill();
 
+    // glowing visor eyes
     if (hurt) {
-      ctx.strokeStyle = ink;
+      ctx.strokeStyle = '#ff6b6b';
       ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
+      [14, 20].forEach((x) => {
         ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
+        ctx.moveTo(ox + x - 1.5, 11.4 + bob);
+        ctx.lineTo(ox + x + 1.5, 14.4 + bob);
+        ctx.moveTo(ox + x + 1.5, 11.4 + bob);
+        ctx.lineTo(ox + x - 1.5, 14.4 + bob);
         ctx.stroke();
       });
     } else {
-      ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
+      ctx.fillStyle = '#64f4ff';
+      circle(ctx, ox + 14.5, 13 + bob, 1.6);
       ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
+      circle(ctx, ox + 20, 13 + bob, 1.6);
       ctx.fill();
+      ctx.fillStyle = '#e0fcff';
+      ctx.fillRect(ox + 14, 12 + bob, 1, 1);
+      ctx.fillRect(ox + 19.5, 12 + bob, 1, 1);
     }
 
+    // iconic red scarf wrap
+    ctx.fillStyle = scarf;
+    rounded(ctx, ox + 7, 16 + bob, 18, 4.5, 2);
+    ctx.fill();
+    ctx.fillStyle = scarfLight;
+    ctx.fillRect(ox + 9, 16.5 + bob, 13, 1.5);
+    ctx.fillStyle = scarfDark;
+    ctx.fillRect(ox + 8, 19.5 + bob, 16, 1);
+    // front scarf knot/drop
+    ctx.fillStyle = scarf;
+    ctx.fillRect(ox + 20, 19 + bob, 4, 4);
+    ctx.fillStyle = scarfLight;
+    ctx.fillRect(ox + 20, 19 + bob, 1.5, 3);
+
     // arms
-    ctx.fillStyle = body;
+    ctx.fillStyle = parkaLight;
     if (index === 5) {
       rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
       ctx.fill();
     } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
+      rounded(ctx, ox + 5, 16 + bob, 4, 6, 2);
       ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
+      rounded(ctx, ox + 23, 16 + bob, 4, 6, 2);
       ctx.fill();
     }
 
-    // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
+    // crisp outline
+    ctx.strokeStyle = 'rgba(16, 24, 38, 0.72)';
     ctx.lineWidth = 1;
     rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
     ctx.stroke();
+    ctx.strokeStyle = ink;
 
     ctx.restore();
   };
@@ -433,6 +617,13 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.tileFrostDirt, 32, 32, drawFrostDirt);
+  makeCanvas(scene, TEX.tileFrostTop, 32, 32, drawFrostTop);
+  makeCanvas(scene, TEX.tileFrostOneway, 32, 32, drawFrostOneway);
+  makeCanvas(scene, TEX.tileNightDirt, 32, 32, drawNightDirt);
+  makeCanvas(scene, TEX.tileNightTop, 32, 32, drawNightTop);
+  makeCanvas(scene, TEX.tileCaveDirt, 32, 32, drawCaveDirt);
+  makeCanvas(scene, TEX.tileCaveTop, 32, 32, drawCaveTop);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
