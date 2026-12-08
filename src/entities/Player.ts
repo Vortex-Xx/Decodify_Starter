@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { sfx } from '@/systems/AudioManager';
 import { input } from '@/systems/InputManager';
+import { juice } from '@/systems/Juice';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
 
@@ -38,6 +40,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  /** Ground state last frame and the fastest fall since, for landing feedback. */
+  private wasOnGround = true;
+  private fallSpeed = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -68,6 +73,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
 
+    // --- landing feedback ----------------------------------------------
+    if (!onGround) this.fallSpeed = Math.max(this.fallSpeed, this.body.velocity.y);
+    if (onGround && !this.wasOnGround && this.fallSpeed > 220) {
+      sfx.play('land');
+      juice.dust(this.scene, this.x, this.body.bottom);
+    }
+    if (onGround) this.fallSpeed = 0;
+    this.wasOnGround = onGround;
+
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
 
@@ -96,9 +110,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        sfx.play('jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        sfx.play('jump');
       }
     }
 

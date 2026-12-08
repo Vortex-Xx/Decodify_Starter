@@ -81,7 +81,7 @@ export class PhaseBlock extends Phaser.GameObjects.Rectangle {
     for (const tile of this.tiles) {
       tile.setTexture(texture);
       if (active) tile.clearTint().setAlpha(1);
-      else tile.setTint(GHOST_TINT[this.phase]).setAlpha(0.55);
+      else tile.setTint(GHOST_TINT[this.phase]).setAlpha(0.85);
     }
   }
 }

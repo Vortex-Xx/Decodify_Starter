@@ -21,6 +21,8 @@ import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { PhaseSystem } from '@/systems/PhaseSystem';
+import { sfx } from '@/systems/AudioManager';
+import { juice } from '@/systems/Juice';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { DeathCause, LevelDef, RunResult } from '@/types';
@@ -142,9 +144,15 @@ export class GameScene extends Phaser.Scene {
       total: gameState.levelStats.shardsTotal,
     });
 
+    sfx.startMusic(def.theme ?? 'meadow');
     this.bindKeys();
 
+    // A key pressed while paused (e.g. X) must not fire on resume.
+    const onResume = (): void => input.clearTransient();
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
+
     this.events.once('shutdown', () => {
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -158,6 +166,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     if (this.finished || this.dying) return;
+
+    // Only ticks while actually playing: pause stops update, so time stops too.
+    gameState.levelStats.elapsedMs += delta;
 
     if (input.consumePhase()) this.flipPhase();
     this.player.update(time, delta);
@@ -252,6 +263,7 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
+    sfx.play('coin');
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -265,12 +277,16 @@ export class GameScene extends Phaser.Scene {
       enemy.kill();
       player.bounce();
       gameState.addScore(enemy.points);
+      sfx.play('stomp');
+      juice.hitstop(this, 60);
+      juice.popText(this, enemy.x, enemy.y - 20, `+${enemy.points}`);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    sfx.play('hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) {
       gameState.recordDeath('enemy');
@@ -281,6 +297,8 @@ export class GameScene extends Phaser.Scene {
   private handleShard(shard: Shard): void {
     if (!shard.collect()) return;
     gameState.collectShard(shard.id);
+    sfx.play('shard');
+    juice.popText(this, shard.x, shard.y - 18, '+50', '#7cf7d4');
     this.burst(shard.x, shard.y, 0x7cf7d4, 8);
     this.checkGates(true);
   }
@@ -294,6 +312,7 @@ export class GameScene extends Phaser.Scene {
       gate.open(animate);
       if (!animate) continue;
       bus.emit('gate:opened', { x: gate.x, y: gate.y });
+      sfx.play('gate');
       this.burst(gate.x, gate.y, 0xff5a6e, 16);
       this.cameras.main.shake(120, 0.004);
     }
@@ -309,6 +328,9 @@ export class GameScene extends Phaser.Scene {
     };
     gameState.refillLives(3);
     bus.emit('checkpoint:reached', { x: checkpoint.spawnX, y: checkpoint.spawnY });
+    sfx.play('checkpoint');
+    juice.ring(this, checkpoint.x, checkpoint.y - 24, 0x3fe0ff);
+    juice.popText(this, checkpoint.x, checkpoint.y - 60, 'CHECKPOINT', '#3fe0ff');
     this.burst(checkpoint.x, checkpoint.y - 40, 0x3fe0ff, 10);
   }
 
@@ -327,6 +349,7 @@ export class GameScene extends Phaser.Scene {
     if (this.dying || this.finished) return;
     this.dying = true;
     gameState.recordDeath(cause);
+    sfx.play('death');
 
     this.player.kill();
     const alive = gameState.loseLife();
@@ -365,6 +388,7 @@ export class GameScene extends Phaser.Scene {
       lives: gameState.lives,
     });
 
+    sfx.play('win');
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
 
@@ -381,6 +405,7 @@ export class GameScene extends Phaser.Scene {
       coins: gameState.coins,
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
+      stats: { ...gameState.levelStats },
     };
 
     this.scene.stop(SCENES.HUD);
