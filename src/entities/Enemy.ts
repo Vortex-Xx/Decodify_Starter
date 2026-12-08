@@ -13,6 +13,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   alive = true;
+  /** True while the enemy cannot hurt or be stomped (e.g. a phase ghost). */
+  harmless = false;
   points = 100;
   /** How fast the enemy patrols, px/s. */
   speed = 60;

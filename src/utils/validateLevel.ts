@@ -54,6 +54,12 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   const warnings: string[] = [];
   const fail = (message: string) => errors.push(`${source}: ${message}`);
   const warn = (message: string) => warnings.push(`${source}: ${message}`);
+  /** Optional phase binding on hazards: absent, or exactly 0 / 1. */
+  const checkBoundPhase = (object: Record<string, unknown>, tag: string) => {
+    if (object.phase !== undefined && object.phase !== 0 && object.phase !== 1) {
+      fail(`${tag} \`phase\` must be 0 or 1 when set`);
+    }
+  };
 
   if (!isRecord(raw)) {
     fail('level must be an object');
@@ -198,6 +204,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
           break;
         }
         case 'enemy.glitch':
+          checkBoundPhase(object, tag);
           if (object.axis !== undefined && object.axis !== 'x' && object.axis !== 'y') {
             fail(`${tag} \`axis\` must be "x" or "y"`);
           }
@@ -208,6 +215,7 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
           }
           break;
         case 'hazard.pulse': {
+          checkBoundPhase(object, tag);
           const period = object.period ?? 2400;
           const on = object.on ?? 1200;
           if (!isFiniteNumber(period) || period < 200) {

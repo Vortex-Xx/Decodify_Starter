@@ -16,6 +16,7 @@ import { gameState } from '@/systems/GameState';
 import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
 import { glitchParams } from '@/logic/glitch';
+import { parseBoundPhase } from '@/logic/phaseBound';
 import { pulseParams } from '@/logic/pulse';
 
 /**
@@ -89,12 +90,16 @@ registerEntity('gate.firewall', (scene, spec) => {
 });
 
 registerEntity('enemy.glitch', (scene, spec) => {
-  return new Glitch(scene, spec.x, spec.y, glitchParams(spec));
+  return new Glitch(scene, spec.x, spec.y, {
+    ...glitchParams(spec),
+    phase: parseBoundPhase(spec.phase),
+  });
 });
 
 registerEntity('hazard.pulse', (scene, spec) => {
   return new PulseHazard(scene, spec.x, spec.y, {
     ...pulseParams(spec),
+    phase: parseBoundPhase(spec.phase),
     w: Number(spec.w ?? 1) || 1,
     h: Number(spec.h ?? 1) || 1,
   });

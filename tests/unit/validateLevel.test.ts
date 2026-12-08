@@ -108,7 +108,9 @@ describe('validateLevel: Signal Lost entities', () => {
           { type: 'gate.firewall', x: 10, y: 1, h: 2, need: 1 },
           { type: 'checkpoint', x: 12, y: 2 },
           { type: 'enemy.glitch', x: 15, y: 1, range: 3, speed: 60, axis: 'y' },
+          { type: 'enemy.glitch', x: 17, y: 1, phase: 1 },
           { type: 'hazard.pulse', x: 20, y: 2, period: 2000, on: 800, offset: 100 },
+          { type: 'hazard.pulse', x: 24, y: 2, phase: 0 },
         ],
       }),
     );
@@ -196,5 +198,18 @@ describe('validateLevel: Signal Lost entities', () => {
     expect(text).toContain('`range` must be a positive number');
     expect(text).toContain('`period` must be a number >= 200');
     expect(text).toContain('`on` must be between 0 and `period`');
+  });
+
+  it('rejects a hazard phase binding other than 0 or 1', () => {
+    const { errors } = validateLevel(
+      level({
+        objects: [
+          goal,
+          { type: 'enemy.glitch', x: 5, y: 1, phase: 2 },
+          { type: 'hazard.pulse', x: 9, y: 1, phase: '1' },
+        ],
+      }),
+    );
+    expect(errors.filter((e) => e.includes('`phase` must be 0 or 1 when set'))).toHaveLength(2);
   });
 });
