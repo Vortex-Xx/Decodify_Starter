@@ -6,7 +6,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { sfx } from '@/systems/AudioManager';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
-import { applyEarnedWorldUnlocks, gateForLevel } from '@/systems/WorldUnlocks';
+import { applyEarnedWorldUnlocks, gateForLevel, isPlayable } from '@/systems/WorldUnlocks';
 import { Button } from '@/ui/Button';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -69,7 +69,7 @@ export class ResultScene extends Phaser.Scene {
     // Star-gated worlds (src/logic/worldGate.ts): unlock what this run earned,
     // and only offer "Next" when that level is really unlocked.
     const newlyUnlocked = complete ? applyEarnedWorldUnlocks() : [];
-    const next = nextCandidate && save.isUnlocked(nextCandidate.id) ? nextCandidate : undefined;
+    const next = nextCandidate && isPlayable(nextCandidate.id) ? nextCandidate : undefined;
     const gate = complete && nextCandidate && !next ? gateForLevel(nextCandidate.id) : null;
     const best = save.bestFor(data.levelId);
 
@@ -178,7 +178,7 @@ export class ResultScene extends Phaser.Scene {
     }
 
     const gateNote = gate
-      ? `${gate.worldName.toUpperCase()} LOCKED  ·  ★ ${gate.have}/${gate.need}  ·  replay levels for more stars`
+      ? `${gate.worldName.toUpperCase()} LOCKED  ·  ★ ${gate.have}/${gate.need} IN ${gate.fromWorld.toUpperCase()}  ·  REPLAY FOR STARS`
       : newlyUnlocked.length > 0
         ? `★ NEW WORLD UNLOCKED: ${newlyUnlocked
             .map((id) => gateForLevel(id)?.worldName ?? id)

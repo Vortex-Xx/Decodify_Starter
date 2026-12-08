@@ -23,8 +23,8 @@ export interface World {
   name: string;
   levels: LevelDef[];
   /**
-   * Stars (from all earlier worlds) needed to unlock this world's first level,
-   * on top of clearing the previous world. Omit for no gate. Rules live in
+   * Stars earned in the PREVIOUS world needed to open this world, on top of
+   * clearing the previous world's last level. Omit for no gate. Rules live in
    * `src/logic/worldGate.ts`; `U` on Level Select still unlocks everything.
    */
   starsToUnlock?: number;
@@ -54,8 +54,8 @@ export const WORLDS: World[] = [
   {
     id: 3,
     name: 'Core Dump',
-    // 12 of the 18 stars from Meadow + Frostbyte: 2 stars on every level.
-    starsToUnlock: 12,
+    // 8 of the 12 Frostbyte Peaks stars (only Frostbyte stars count).
+    starsToUnlock: 8,
     levels: [level31 as unknown as LevelDef],
   },
 ];

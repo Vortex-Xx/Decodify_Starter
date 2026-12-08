@@ -7,7 +7,13 @@ import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { sfx } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
-import { gateForLevel, goalAfterWorld } from '@/systems/WorldUnlocks';
+import {
+  gateForLevel,
+  gateForWorld,
+  goalAfterWorld,
+  isPlayable,
+  markJudgeUnlock,
+} from '@/systems/WorldUnlocks';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 
@@ -147,6 +153,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-G', () => this.launchChallengeRoom());
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+      markJudgeUnlock(); // judge shortcut also bypasses star gates
       this.scene.restart({ worldIndex: this.activeWorld, unlockedToast: true });
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
@@ -226,26 +233,28 @@ export class LevelSelectScene extends Phaser.Scene {
     const world: World | undefined = WORLDS[this.activeWorld];
     if (!world || world.levels.length === 0) return;
 
-    const unlockedCount = world.levels.filter((l) => save.isUnlocked(l.id)).length;
+    const unlockedCount = world.levels.filter((l) => isPlayable(l.id)).length;
     const allLevels = WORLDS.flatMap((w) => w.levels);
     const totalStars = allLevels.reduce((sum, l) => sum + (save.bestFor(l.id)?.stars ?? 0), 0);
     const maxStars = allLevels.length * 3;
     // Star gate (src/logic/worldGate.ts): say what this world needs.
     const firstId = world.levels[0]?.id ?? '';
-    const gate = gateForLevel(firstId);
+    const gate = gateForWorld(this.activeWorld);
     const gateText =
-      gate && !save.isUnlocked(firstId) ? `  ·  LOCKED: needs ★ ${gate.need} (you have ${gate.have})` : '';
+      gate && !isPlayable(firstId)
+        ? `  ·  LOCKED: needs ★ ${gate.need} from ${gate.fromWorld} (you have ${gate.have})`
+        : '';
     const goal = goalAfterWorld(this.activeWorld);
     const nextName = goal?.worldName.toUpperCase() ?? '';
     this.goalText
       ?.setText(
         !goal
           ? ''
-          : save.isUnlocked(WORLDS[this.activeWorld + 1]?.levels[0]?.id ?? '')
-            ? `★ ${goal.have}/${goal.need}  ·  ${nextName} UNLOCKED`
+          : isPlayable(WORLDS[this.activeWorld + 1]?.levels[0]?.id ?? '')
+            ? `★ ${goal.have}/${goal.need} IN THIS WORLD  ·  ${nextName} UNLOCKED`
             : goal.open
               ? `★ ${goal.have}/${goal.need}  ·  CLEAR ${world.levels.at(-1)?.id ?? ''} TO UNLOCK ${nextName}`
-              : `EARN ★ ${goal.need} TO UNLOCK ${nextName}  ·  YOU HAVE ★ ${goal.have}`,
+              : `EARN ★ ${goal.need} IN THIS WORLD TO UNLOCK ${nextName}  ·  YOU HAVE ★ ${goal.have}`,
       )
       .setColor(goal?.open ? '#7ef2d0' : '#ffd166')
       .setVisible(goal !== null);
@@ -270,7 +279,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createCard(level: LevelDef, x: number, y: number, width: number, height: number): void {
-    const unlocked = save.isUnlocked(level.id);
+    const unlocked = isPlayable(level.id);
     const levelTheme = resolveTheme(level.theme);
 
     const frame = this.add.rectangle(0, 0, width, height, 0x121c2b, 0.92).setOrigin(0.5);
@@ -382,13 +391,15 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private startLevel(level: LevelDef): void {
-    if (!save.isUnlocked(level.id)) {
+    if (!isPlayable(level.id)) {
       sfx.play('phaseDenied');
       this.cameras.main.shake(120, 0.004);
-      const gate = gateForLevel(level.id);
+      // Not enough stars for this level's world: say how many are needed.
+      const worldGateInfo = gateForLevel(level.id);
+      const gate = worldGateInfo && !worldGateInfo.open ? worldGateInfo : null;
       this.flashToast(
         gate
-          ? `${gate.worldName.toUpperCase()} NEEDS ★ ${gate.need} (YOU HAVE ${gate.have}) — EARN STARS, OR PRESS U`
+          ? `${gate.worldName.toUpperCase()} NEEDS ★ ${gate.need} FROM ${gate.fromWorld.toUpperCase()} (YOU HAVE ${gate.have}) — OR PRESS U`
           : `SECTOR ${level.id} LOCKED — PRESS U TO UNLOCK ALL`,
       );
       return;

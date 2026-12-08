@@ -3,8 +3,10 @@ import { WORLDS } from '@/levels/worlds';
 import {
   canUnlockLevel,
   earnedWorldUnlocks,
-  starsBefore,
+  starsInWorld,
   worldGate,
+  worldIndexOf,
+  worldOpen,
   worldStartingWith,
   type GateWorld,
 } from '@/logic/worldGate';
@@ -12,74 +14,79 @@ import {
 const worlds: GateWorld[] = [
   { name: 'Meadow', levels: [{ id: '1-1' }, { id: '1-2' }] },
   { name: 'Frostbyte', levels: [{ id: '2-1' }, { id: '2-2' }], starsToUnlock: 4 },
-  { name: 'Core', levels: [{ id: '3-1' }] },
+  { name: 'Core', levels: [{ id: '3-1' }], starsToUnlock: 5 },
+  { name: 'Bonus', levels: [{ id: '4-1' }] },
 ];
 
 const stars = (table: Record<string, number>) => (id: string) => table[id] ?? 0;
 const cleared = (ids: string[]) => (id: string) => ids.includes(id);
+const all = () => true;
 
 describe('world star gates', () => {
-  it('counts stars from earlier worlds only, clamped to 0..3 each', () => {
-    const s = stars({ '1-1': 3, '1-2': 9, '2-1': 3 });
-    expect(starsBefore(worlds, 1, s)).toBe(6);
-    expect(starsBefore(worlds, 0, s)).toBe(0);
-    expect(starsBefore(worlds, 2, s)).toBe(9);
+  it('counts one world, each level clamped to 0..3', () => {
+    expect(starsInWorld(worlds[0], stars({ '1-1': 3, '1-2': 9, '2-1': 3 }))).toBe(6);
+    expect(starsInWorld(undefined, stars({}))).toBe(0);
   });
 
-  it('a gated world is shut below the requirement and open at it', () => {
-    expect(worldGate(worlds, 1, stars({ '1-1': 2, '1-2': 1 }))).toEqual({
-      need: 4,
-      have: 3,
-      open: false,
-    });
-    expect(worldGate(worlds, 1, stars({ '1-1': 2, '1-2': 2 })).open).toBe(true);
+  it('ONLY the previous world counts toward a gate', () => {
+    // Lots of Meadow stars do not help Core; only Frostbyte stars do.
+    const s = stars({ '1-1': 3, '1-2': 3, '2-1': 2, '2-2': 2 });
+    expect(worldGate(worlds, 2, s)).toEqual({ need: 5, have: 4, open: false });
+    expect(worldGate(worlds, 2, stars({ '2-1': 3, '2-2': 2 })).open).toBe(true);
+    expect(worldGate(worlds, 1, s)).toEqual({ need: 4, have: 6, open: true });
   });
 
-  it('worlds without starsToUnlock are never gated', () => {
-    expect(worldGate(worlds, 2, stars({}))).toEqual({ need: 0, have: 0, open: true });
-    expect(canUnlockLevel(worlds, '3-1', stars({}))).toBe(true);
+  it('a world is open only when the previous world is cleared AND stars are met', () => {
+    const enough = stars({ '1-1': 2, '1-2': 2 });
+    expect(worldOpen(worlds, 0, stars({}), cleared([]))).toBe(true);
+    expect(worldOpen(worlds, 1, enough, cleared(['1-1']))).toBe(false);
+    expect(worldOpen(worlds, 1, enough, cleared(['1-1', '1-2']))).toBe(true);
+    expect(worldOpen(worlds, 1, stars({ '1-1': 1, '1-2': 2 }), all)).toBe(false);
   });
 
-  it('blocks only the first level of a shut world', () => {
-    const low = stars({ '1-1': 1, '1-2': 1 });
+  it('ungated worlds only need the previous world cleared', () => {
+    expect(worldOpen(worlds, 3, stars({}), cleared(['3-1']))).toBe(true);
+    expect(worldOpen(worlds, 3, stars({}), cleared([]))).toBe(false);
+  });
+
+  it('finds worlds by level', () => {
+    expect(worldIndexOf(worlds, '2-2')).toBe(1);
+    expect(worldIndexOf(worlds, 'gen-1')).toBe(-1);
     expect(worldStartingWith(worlds, '2-1')).toBe(1);
+    expect(worldStartingWith(worlds, '2-2')).toBe(-1);
+  });
+
+  it('blocks only the first level of a shut world from normal unlocking', () => {
+    const low = stars({ '1-1': 1, '1-2': 1 });
     expect(canUnlockLevel(worlds, '2-1', low)).toBe(false);
     expect(canUnlockLevel(worlds, '1-2', low)).toBe(true);
     expect(canUnlockLevel(worlds, '2-2', low)).toBe(true);
   });
 
-  it('an ungated world unlocks once the previous world is cleared', () => {
-    expect(earnedWorldUnlocks(worlds, stars({}), cleared(['2-2']))).toEqual(['3-1']);
-  });
-
-  it('earns the world once the previous world is cleared AND stars are enough', () => {
-    const enough = stars({ '1-1': 2, '1-2': 2 });
-    expect(earnedWorldUnlocks(worlds, enough, cleared(['1-1']))).toEqual([]);
-    expect(earnedWorldUnlocks(worlds, enough, cleared(['1-1', '1-2']))).toEqual(['2-1']);
+  it('earned unlocks list every open world start', () => {
     expect(
-      earnedWorldUnlocks(worlds, stars({ '1-1': 1, '1-2': 2 }), cleared(['1-1', '1-2'])),
-    ).toEqual([]);
+      earnedWorldUnlocks(worlds, stars({ '1-1': 2, '1-2': 2 }), cleared(['1-2'])),
+    ).toEqual(['2-1']);
+    expect(earnedWorldUnlocks(worlds, stars({ '1-1': 2, '1-2': 1 }), all)).not.toContain('2-1');
   });
+});
 
-  it('every world after the first is star-gated, and every gate is reachable', () => {
+describe('the real worlds', () => {
+  it('every world after the first is gated, and reachable from its previous world alone', () => {
     WORLDS.forEach((world, index) => {
       if (index === 0) return;
-      const max = WORLDS.slice(0, index).reduce((n, w) => n + w.levels.length * 3, 0);
       const required = world.starsToUnlock ?? 0;
       expect(required, world.name).toBeGreaterThan(0);
-      expect(required, world.name).toBeLessThanOrEqual(max);
+      expect(required, world.name).toBeLessThanOrEqual(WORLDS[index - 1].levels.length * 3);
     });
   });
 
-  it('Core Dump: 2 stars on every earlier level is exactly enough', () => {
-    const index = WORLDS.findIndex((w) => w.name === 'Core Dump');
-    const twoEach = () => 2;
-    const allCleared = () => true;
-    expect(worldGate(WORLDS, index, twoEach).open).toBe(true);
-    expect(earnedWorldUnlocks(WORLDS, twoEach, allCleared)).toEqual(
-      expect.arrayContaining([WORLDS[index].levels[0].id]),
-    );
-    const oneLess = (id: string) => (id === '2-4' ? 1 : 2);
-    expect(worldGate(WORLDS, index, oneLess).open).toBe(false);
+  it('Core Dump needs at least 7 Frostbyte stars; 2 per Frostbyte level is enough', () => {
+    const core = WORLDS.findIndex((w) => w.name === 'Core Dump');
+    expect(WORLDS[core].starsToUnlock).toBeGreaterThanOrEqual(7);
+    expect(worldOpen(WORLDS, core, () => 2, all)).toBe(true);
+    // Maxed Meadow stars do not count toward Core Dump.
+    const meadowOnly = (id: string) => (id.startsWith('1-') ? 3 : 1);
+    expect(worldOpen(WORLDS, core, meadowOnly, all)).toBe(false);
   });
 });
