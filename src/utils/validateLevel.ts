@@ -7,6 +7,31 @@ export interface ValidationResult {
 }
 
 const MAX_SIZE = 400;
+/** Contract section 5: levels are at least this wide. */
+const MIN_WIDTH = 40;
+const THEMES = ['meadow', 'cave', 'dusk', 'frost', 'night'];
+
+/** Tile rectangle covered by an object with optional `w`/`h` (top-left anchored). */
+interface TileRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function rectOf(object: Record<string, unknown>, defaultH = 1): TileRect {
+  const w = isFiniteNumber(object.w) ? object.w : 1;
+  const h = isFiniteNumber(object.h) ? object.h : defaultH;
+  return { x: object.x as number, y: object.y as number, w, h };
+}
+
+function covers(rect: TileRect, x: number, y: number): boolean {
+  return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+}
+
+function isPositiveInt(value: unknown): boolean {
+  return isFiniteNumber(value) && Number.isInteger(value) && value > 0;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,6 +71,9 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   if (!isFiniteNumber(level.world)) {
     fail('`world` must be a number');
   }
+  if (level.theme !== undefined && !THEMES.includes(String(level.theme))) {
+    warn(`unknown theme "${String(level.theme)}" (falls back to meadow)`);
+  }
   if (level.tileSize !== undefined && (!isFiniteNumber(level.tileSize) || level.tileSize <= 0)) {
     fail('`tileSize` must be a positive number when provided');
   }
@@ -66,6 +94,8 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   const height = rows.length;
   if (width === 0) fail('`map` rows must not be empty');
   if (width > MAX_SIZE || height > MAX_SIZE) fail(`\`map\` is too large (max ${MAX_SIZE})`);
+  if (width > 0 && width < MIN_WIDTH)
+    warn(`map is ${width} tiles wide; levels should be >= ${MIN_WIDTH}`);
   rows.forEach((row, y) => {
     if (row.length !== width) {
       fail(`map row ${y} is ${row.length} chars, expected ${width} (all rows must match)`);
@@ -98,25 +128,26 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   }
   unknown.forEach((char) => fail(`map uses "${char}" but the legend does not define it`));
 
-  // ---- spawn -----------------------------------------------------------
-  const start = level.playerStart as { x: number; y: number };
-  if (!isFiniteNumber(start.x) || !isFiniteNumber(start.y)) {
-    fail('`playerStart.x/y` must be numbers');
-  } else if (start.x < 0 || start.y < 0 || start.x >= width || start.y >= height) {
-    fail('`playerStart` is outside the map');
-  } else {
-    const startChar = rows[Math.floor(start.y)]?.[Math.floor(start.x)] ?? '.';
-    if (kindForChar(level as LevelDef, startChar) === 'solid') {
-      fail('`playerStart` is inside a solid tile');
-    }
-  }
+  const solidAt = (x: number, y: number): boolean =>
+    kindForChar(level as LevelDef, rows[y]?.[x] ?? '.') === 'solid';
+  const standableAt = (x: number, y: number): boolean => {
+    const kind = kindForChar(level as LevelDef, rows[y]?.[x] ?? '.');
+    return kind === 'solid' || kind === 'oneway';
+  };
 
   // ---- objects ---------------------------------------------------------
   const objects = level.objects ?? [];
+  const goals: SpawnSpec[] = [];
+  /** Phase-0 blocks (solid at every start/respawn), pulses, floors. */
+  const phase0Blocks: TileRect[] = [];
+  const pulses: TileRect[] = [];
+  const checkpoints: Array<{ x: number; y: number; index: number }> = [];
+  const gates: Array<{ need: number; index: number }> = [];
+  let shardCount = 0;
+
   if (!Array.isArray(objects)) {
     fail('`objects` must be an array when provided');
   } else {
-    const goals: SpawnSpec[] = [];
     objects.forEach((object, index) => {
       if (!isRecord(object)) {
         fail(`objects[${index}] must be an object`);
@@ -130,17 +161,113 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         fail(`objects[${index}] (${object.type}) needs numeric \`x\` and \`y\``);
         return;
       }
+      const tag = `objects[${index}] (${object.type})`;
       if (object.x < 0 || object.y < 0 || object.x >= width || object.y >= height) {
-        warn(`objects[${index}] (${object.type}) is outside the map`);
+        warn(`${tag} is outside the map`);
       }
-      if (object.type === 'goal') goals.push(object as SpawnSpec);
+      for (const key of ['w', 'h'] as const) {
+        if (object[key] !== undefined && !isPositiveInt(object[key])) {
+          fail(`${tag} \`${key}\` must be a positive integer`);
+        }
+      }
+
+      switch (object.type) {
+        case 'goal':
+          goals.push(object as SpawnSpec);
+          break;
+        case 'shard':
+          shardCount += 1;
+          break;
+        case 'checkpoint':
+          checkpoints.push({ x: Math.floor(object.x), y: Math.floor(object.y), index });
+          break;
+        case 'block.phase':
+          if (object.phase !== 0 && object.phase !== 1) {
+            fail(`${tag} \`phase\` must be 0 or 1`);
+          } else if (object.phase === 0) {
+            phase0Blocks.push(rectOf(object));
+          }
+          break;
+        case 'gate.firewall': {
+          const need = object.need ?? 3;
+          if (!isFiniteNumber(need) || !Number.isInteger(need) || need < 0) {
+            fail(`${tag} \`need\` must be a non-negative integer`);
+          } else {
+            gates.push({ need, index });
+          }
+          break;
+        }
+        case 'enemy.glitch':
+          if (object.axis !== undefined && object.axis !== 'x' && object.axis !== 'y') {
+            fail(`${tag} \`axis\` must be "x" or "y"`);
+          }
+          for (const key of ['range', 'speed'] as const) {
+            if (object[key] !== undefined && !(isFiniteNumber(object[key]) && object[key] > 0)) {
+              fail(`${tag} \`${key}\` must be a positive number`);
+            }
+          }
+          break;
+        case 'hazard.pulse': {
+          const period = object.period ?? 2400;
+          const on = object.on ?? 1200;
+          if (!isFiniteNumber(period) || period < 200) {
+            fail(`${tag} \`period\` must be a number >= 200`);
+          } else if (!isFiniteNumber(on) || on < 0 || on > period) {
+            fail(`${tag} \`on\` must be between 0 and \`period\``);
+          } else if (on >= period) {
+            warn(`${tag} is always on (on >= period); it can never be crossed`);
+          }
+          if (object.offset !== undefined && !isFiniteNumber(object.offset)) {
+            fail(`${tag} \`offset\` must be a number`);
+          }
+          pulses.push(rectOf(object));
+          break;
+        }
+      }
     });
 
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');
     } else if (goals.length > 1) {
-      warn(`level has ${goals.length} goals; only the first one matters`);
+      fail(`level has ${goals.length} goals; exactly one is required`);
     }
+
+    for (const gate of gates) {
+      if (gate.need > shardCount) {
+        fail(
+          `objects[${gate.index}] (gate.firewall) needs ${gate.need} shards but the level has only ${shardCount}`,
+        );
+      }
+    }
+  }
+
+  /** Every respawn happens in phase 0: the spot must be free and safe then. */
+  const checkSafeSpot = (x: number, y: number, label: string): void => {
+    if (solidAt(x, y)) fail(`${label} is inside a solid tile`);
+    else if (phase0Blocks.some((r) => covers(r, x, y))) {
+      fail(`${label} is inside a phase-0 block (phase is 0 at every start/respawn)`);
+    } else if (pulses.some((r) => covers(r, x, y))) {
+      fail(`${label} is inside a hazard.pulse zone`);
+    }
+  };
+
+  // ---- spawn -----------------------------------------------------------
+  const start = level.playerStart as { x: number; y: number };
+  if (!isFiniteNumber(start.x) || !isFiniteNumber(start.y)) {
+    fail('`playerStart.x/y` must be numbers');
+  } else if (start.x < 0 || start.y < 0 || start.x >= width || start.y >= height) {
+    fail('`playerStart` is outside the map');
+  } else {
+    checkSafeSpot(Math.floor(start.x), Math.floor(start.y), '`playerStart`');
+  }
+
+  // ---- checkpoints -----------------------------------------------------
+  for (const cp of checkpoints) {
+    const label = `objects[${cp.index}] (checkpoint)`;
+    checkSafeSpot(cp.x, cp.y, label);
+    const floored =
+      standableAt(cp.x, cp.y + 1) || phase0Blocks.some((r) => covers(r, cp.x, cp.y + 1));
+    if (!floored) warn(`${label} has no floor under it in phase 0`);
   }
 
   return { errors, warnings };

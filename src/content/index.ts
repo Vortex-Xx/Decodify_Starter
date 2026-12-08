@@ -6,12 +6,16 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { PhaseBlock } from '@/entities/PhaseBlock';
+import { PulseHazard } from '@/entities/PulseHazard';
 import { Shard } from '@/entities/Shard';
 import { toPhase } from '@/logic/phase';
 import { gateNeed, shardId } from '@/logic/shards';
 import { GAME } from '@/config/game';
 import { gameState } from '@/systems/GameState';
+import { Glitch } from '@/entities/enemies/Glitch';
 import { Walker } from '@/entities/enemies/Walker';
+import { glitchParams } from '@/logic/glitch';
+import { pulseParams } from '@/logic/pulse';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -80,6 +84,18 @@ registerEntity('gate.firewall', (scene, spec) => {
     w: Number(spec.w ?? 1) || 1,
     h: Number(spec.h ?? 3) || 3,
     need: gateNeed(spec.need),
+  });
+});
+
+registerEntity('enemy.glitch', (scene, spec) => {
+  return new Glitch(scene, spec.x, spec.y, glitchParams(spec));
+});
+
+registerEntity('hazard.pulse', (scene, spec) => {
+  return new PulseHazard(scene, spec.x, spec.y, {
+    ...pulseParams(spec),
+    w: Number(spec.w ?? 1) || 1,
+    h: Number(spec.h ?? 1) || 1,
   });
 });
 
