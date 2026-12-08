@@ -23,6 +23,7 @@ import { assist } from '@/systems/Assist';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { PhaseSystem } from '@/systems/PhaseSystem';
+import { SceneFx } from '@/systems/SceneFx';
 import { sfx } from '@/systems/AudioManager';
 import { juice } from '@/systems/Juice';
 import { save } from '@/systems/SaveManager';
@@ -61,6 +62,8 @@ export class GameScene extends Phaser.Scene {
   player!: Player;
   levelDef!: LevelDef;
   phase!: PhaseSystem;
+  /** Visual-only effects (intro card, ambient particles, sweeps, trails). */
+  fx!: SceneFx;
 
   private finished = false;
   private dying = false;
@@ -110,6 +113,8 @@ export class GameScene extends Phaser.Scene {
       gates: this.physics.add.staticGroup(),
     };
     this.phase = new PhaseSystem(this);
+    this.fx = new SceneFx(this);
+    this.fx.ambient(def.theme ?? 'meadow');
 
     gameState.levelStats.shardsTotal = countShards(def.objects);
     gameState.levelStats.shards = gameState.shardsCollected.size;
@@ -133,6 +138,8 @@ export class GameScene extends Phaser.Scene {
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     this.scene.launch(SCENES.HUD, { levelId: def.id });
     this.scene.bringToTop(SCENES.HUD);
+    // Title card only on a fresh entry, not on every death respawn.
+    if (!data.respawn) this.fx.levelIntro(def.id, def.name, theme.accent);
 
     bus.emit('level:started', {
       levelId: def.id,
@@ -177,6 +184,7 @@ export class GameScene extends Phaser.Scene {
 
     if (input.consumePhase()) this.flipPhase();
     this.player.update(time, delta);
+    this.fx.trail(this.player, time, gameState.phase);
     this.carryRiders();
     this.updateCameraLookAhead(delta);
 

@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { GAME } from '@/config/game';
 import { CIPHER_TEX } from '@/core/cipherTextures';
 import { Enemy } from '@/entities/Enemy';
@@ -33,6 +34,8 @@ export class Glitch extends Enemy {
   private readonly offset: number;
   private readonly bound: Phase | null;
   private boundState: BoundState;
+  /** Display-only RGB-split copies shown while the glitch is frozen. */
+  private splits: Phaser.GameObjects.Image[] = [];
 
   constructor(
     scene: GameScene,
@@ -61,6 +64,41 @@ export class Glitch extends Enemy {
     this.boundState = initialBound(this.bound, gameState.phase);
     this.harmless = !isLive(this.boundState);
     if (this.bound !== null) this.setTint(PHASE_TINT[this.bound]);
+
+    // Chromatic-aberration copies (visual only, no bodies).
+    for (const tint of [0xff3355, 0x33e0ff]) {
+      this.splits.push(
+        scene.add
+          .image(x, y, CIPHER_TEX.glitch)
+          .setTint(tint)
+          .setAlpha(0.55)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(this.depth - 1)
+          .setVisible(false),
+      );
+    }
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      for (const s of this.splits) s.destroy();
+      this.splits = [];
+    });
+  }
+
+  override kill(): void {
+    for (const s of this.splits) s.setVisible(false);
+    super.kill();
+  }
+
+  /** Jitter the split copies around the real sprite while frozen. */
+  private updateSplits(time: number, frozen: boolean): void {
+    const show = frozen && !this.harmless && this.alive;
+    this.splits.forEach((s, i) => {
+      s.setVisible(show);
+      if (!show) return;
+      const jitter = Math.floor(time / 50) % 3; // changes every 50 ms
+      const dx = (i === 0 ? -1 : 1) * (2 + jitter);
+      s.setPosition(this.x + dx, this.y + (jitter === 1 ? (i === 0 ? 1 : -1) : 0));
+      s.setFlipX(this.flipX);
+    });
   }
 
   private touchingPlayer(): boolean {
@@ -103,5 +141,6 @@ export class Glitch extends Enemy {
       this.setAlpha(moving ? 1 : Math.floor(time / 50) % 2 === 0 ? 0.35 : 0.9);
     }
     if (this.axis === 'x') this.setFlipX(this.dir > 0);
+    this.updateSplits(time, !moving);
   }
 }

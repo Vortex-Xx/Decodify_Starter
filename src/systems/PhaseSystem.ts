@@ -21,9 +21,9 @@ export class PhaseSystem {
   }
 
   /** Sync every block to the current phase (call after the level is built). */
-  apply(): void {
+  apply(animate = false): void {
     const phase = gameState.phase;
-    for (const block of this.blocks()) block.setWorldPhase(phase);
+    for (const block of this.blocks()) block.setWorldPhase(phase, animate);
     bus.emit('phase:changed', { phase });
   }
 
@@ -44,7 +44,8 @@ export class PhaseSystem {
 
     gameState.phase = target;
     gameState.levelStats.phaseUses += 1;
-    this.apply();
+    this.apply(true);
+    this.scene.fx.scanSweep(target);
     sfx.play('phase');
     juice.ring(this.scene, at.x, at.y, RING_COLOR[target]);
     // A faint wash in the new phase's colour: the whole world "changes key".

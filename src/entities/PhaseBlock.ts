@@ -69,7 +69,8 @@ export class PhaseBlock extends Phaser.GameObjects.Rectangle {
   }
 
   /** Show solid glyph tiles when active, faint outlines when not (rule 3.3). */
-  setWorldPhase(worldPhase: Phase): void {
+  /** `animate`: pop tiles in / flash them out (visual only; the body toggles instantly). */
+  setWorldPhase(worldPhase: Phase, animate = false): void {
     const active = worldPhase === this.phase;
     this.body.enable = active;
     const texture = active
@@ -82,6 +83,17 @@ export class PhaseBlock extends Phaser.GameObjects.Rectangle {
       tile.setTexture(texture);
       if (active) tile.clearTint().setAlpha(1);
       else tile.setTint(GHOST_TINT[this.phase]).setAlpha(0.85);
+      if (!animate) continue;
+      this.scene.tweens.killTweensOf(tile);
+      if (active) {
+        // Materialise: pop from slightly small to full size.
+        tile.setScale(0.7);
+        this.scene.tweens.add({ targets: tile, scale: 1, duration: 170, ease: 'Back.easeOut' });
+      } else {
+        // Dematerialise: bright flash fading to the ghost look.
+        tile.setScale(1).setAlpha(1);
+        this.scene.tweens.add({ targets: tile, alpha: 0.85, duration: 200, ease: 'Quad.easeOut' });
+      }
     }
   }
 }
