@@ -5,6 +5,7 @@ import { FirewallGate } from '@/entities/FirewallGate';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Oracle } from '@/entities/Oracle';
 import { PhaseBlock } from '@/entities/PhaseBlock';
 import { PulseHazard } from '@/entities/PulseHazard';
 import { Shard } from '@/entities/Shard';
@@ -96,6 +97,22 @@ registerEntity('hazard.pulse', (scene, spec) => {
     ...pulseParams(spec),
     w: Number(spec.w ?? 1) || 1,
     h: Number(spec.h ?? 1) || 1,
+  });
+});
+
+registerEntity('npc.oracle', (scene, spec) => {
+  // Only the level's first Oracle gives adaptive (tiered / AI) hints; later
+  // ones, such as an ending message, keep their authored lines.
+  const first = scene.levelDef.objects?.find((o) => o.type === 'npc.oracle');
+  const isFirst =
+    !!first &&
+    first.x === Math.floor(spec.x / GAME.TILE_SIZE) &&
+    first.y === Math.floor(spec.y / GAME.TILE_SIZE);
+  return new Oracle(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Oracle'),
+    lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
+    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+    adaptive: spec.adaptive !== false && isFirst,
   });
 });
 

@@ -373,6 +373,7 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
+    gameState.clearHintDeaths(this.levelDef.id);
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
       score: gameState.score,

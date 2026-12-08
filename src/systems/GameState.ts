@@ -38,6 +38,14 @@ class GameState {
   checkpoint: CheckpointState | undefined = undefined;
   /** Shard ids (`"x,y"` in tiles) collected in this level; survive respawns. */
   shardsCollected = new Set<string>();
+  /** Highest Oracle hint tier the player has already read in this level. */
+  oracleTierSeen = 0;
+  /**
+   * Deaths per level across attempts (game-over retries and R included), for
+   * Oracle hint tiers. Cleared when the level is completed. levelStats.deaths
+   * stays per attempt for the Result screen.
+   */
+  private hintDeaths = new Map<string, number>();
 
   startRun(levelId: string): void {
     this.lives = 3;
@@ -61,13 +69,15 @@ class GameState {
    * Use for Level Select entry, `R` restart, retry, and next level.
    */
   freshLevel(levelId: string): void {
+    // A retry of the same level keeps the last death cause for Oracle hints.
+    if (levelId !== this.currentLevelId) this.lastDeathCause = null;
     this.currentLevelId = levelId;
     this.levelCoins = 0;
     this.phase = 0;
     this.levelStats = emptyStats();
-    this.lastDeathCause = null;
     this.checkpoint = undefined;
     this.shardsCollected = new Set<string>();
+    this.oracleTierSeen = 0;
   }
 
   /** Restart after a death: keeps checkpoint, shards and stats; phase back to 0. */
@@ -80,6 +90,18 @@ class GameState {
   recordDeath(cause: DeathCause): void {
     this.lastDeathCause = cause;
     this.levelStats.deaths += 1;
+    const id = this.currentLevelId;
+    this.hintDeaths.set(id, (this.hintDeaths.get(id) ?? 0) + 1);
+  }
+
+  /** Deaths in this level across attempts, for Oracle hint tiers. */
+  deathsForHints(levelId: string): number {
+    return this.hintDeaths.get(levelId) ?? 0;
+  }
+
+  /** The player beat the level: hints start over next time. */
+  clearHintDeaths(levelId: string): void {
+    this.hintDeaths.delete(levelId);
   }
 
   addCoin(): void {

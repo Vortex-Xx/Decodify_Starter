@@ -24,6 +24,9 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private lineIndex = 0;
   private nextTalkAt = 0;
   private bubble?: Phaser.GameObjects.Text;
+  private bubbleBadge?: Phaser.GameObjects.Text;
+  /** Optional tag drawn on the bubble's corner (e.g. "AI"). */
+  protected badge: string | null = null;
   private label: Phaser.GameObjects.Text;
 
   constructor(scene: GameScene, x: number, y: number, options: NpcOptions) {
@@ -50,6 +53,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.once('destroy', () => {
       this.label.destroy();
       this.bubble?.destroy();
+      this.bubbleBadge?.destroy();
     });
   }
 
@@ -77,6 +81,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   private showBubble(line: string): void {
     this.bubble?.destroy();
+    this.bubbleBadge?.destroy();
+    this.bubbleBadge = undefined;
 
     const bubble = this.scene.add
       .text(this.x, this.y - 24, line, {
@@ -93,11 +99,30 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       .setAlpha(0);
 
     this.bubble = bubble;
+    const targets: Phaser.GameObjects.Text[] = [bubble];
+
+    if (this.badge) {
+      const corner = bubble.getTopLeft();
+      const badge = this.scene.add
+        .text((corner.x ?? bubble.x) - 4, (corner.y ?? bubble.y) - 4, this.badge, {
+          fontFamily: GAME.MONO,
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          backgroundColor: '#7c3aed',
+          padding: { x: 4, y: 2 },
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.npcs + 2)
+        .setAlpha(0);
+      this.bubbleBadge = badge;
+      targets.push(badge);
+    }
 
     this.scene.tweens.add({
-      targets: bubble,
+      targets,
       alpha: 1,
-      y: bubble.y - 6,
+      y: '-=6',
       duration: 140,
       ease: 'Back.easeOut',
     });
@@ -105,12 +130,15 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.scene.time.delayedCall(3600, () => {
       if (this.bubble !== bubble) return;
       this.scene.tweens.add({
-        targets: bubble,
+        targets,
         alpha: 0,
         duration: 200,
         onComplete: () => {
-          if (this.bubble === bubble) this.bubble = undefined;
-          bubble.destroy();
+          if (this.bubble === bubble) {
+            this.bubble = undefined;
+            this.bubbleBadge = undefined;
+          }
+          for (const t of targets) t.destroy();
         },
       });
     });

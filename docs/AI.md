@@ -1,8 +1,74 @@
-# Optional AI track (up to +15% bonus): dynamic content
+# AI in Decodify: Signal Lost
+
+> **The model decides the wording and the room parameters; the game guarantees validity, solvability and playability.**
+
+Decodify plays start to finish with no AI at all. AI is an upgrade layer: when a
+gateway is configured, the Oracle rewrites its hints for your situation. When it
+is not, the authored Oracle speaks instead and **no network request is ever
+made** (so judges running without `.env.local` see zero console errors).
+
+## The adaptive Oracle (`npc.oracle`)
+
+| Piece             | File                     | What it does                                                                        |
+| :---------------- | :----------------------- | :---------------------------------------------------------------------------------- |
+| Hint rules (pure) | `src/logic/hints.ts`     | `hintTier(deaths)`, authored fallback table for every level, `sanitizeLines`        |
+| AI request        | `src/ai/oracle.ts`       | `requestOracleLines(ctx)`: gated by `aiEnabled()`, sanitised, cached, never rejects |
+| NPC               | `src/entities/Oracle.ts` | Applies authored lines at once, AI lines when they arrive, `AI` badge, `!` marker   |
+| Gate              | `src/ai/client.ts`       | `aiEnabled()` is true only when `VITE_AI_BASE_URL` is set                           |
+
+**Hint tiers.** Deaths in the current level (counted across game-over retries,
+cleared when the level is beaten) pick the tier:
+
+| Deaths | Tier | Oracle says                                                             |
+| :----- | :--- | :---------------------------------------------------------------------- |
+| 0-2    | 0    | The level intro (authored JSON lines, or an AI rewrite of them)         |
+| 3-5    | 1    | A hint about **how** you keep dying (`pit`, `spikes`, `enemy`, `pulse`) |
+| 6+     | 2    | A near-explicit solution for this level                                 |
+
+A bobbing `!` over the Oracle means there is advice you have not read yet.
+Only a level's first Oracle adapts; later ones (like the 3-1 ending) keep their
+authored lines. Set `"adaptive": false` in level JSON to opt an Oracle out.
+
+**What the model gets:** level id, name and theme, tier, last death cause,
+death count, phase flips used, and the authored hint as a reference.
+**What the game enforces on the reply:** at most 3 lines, at most 60
+characters each, quotes / markdown / numbering stripped, empty replies
+rejected. Results are cached per `level:tier:cause`, and a reply is applied
+only if the same Oracle is still alive in the same level. Nothing in the game
+loop ever awaits the model.
+
+## Run it with a gateway
+
+```bash
+cp .env.example .env.local     # sets VITE_AI_BASE_URL=/llm/v1
+# edit .env.local: VITE_AI_API_KEY, VITE_AI_MODEL, FREELLMAPI_URL
+npm run dev
+```
+
+Start any World 2/3 level and walk to the Oracle: its bubble shows a purple
+**AI** badge once the model's lines arrive (usually within a second or two).
+Die three times to see a cause-specific hint.
+
+## Prove the offline fallback (for the video)
+
+1. Delete or rename `.env.local`, restart `npm run dev`.
+2. Open DevTools → Network, filter `llm`. Play 2-2 and die 3 times.
+3. The Oracle switches to the tier 1 authored hint, the `!` appears, and the
+   Network tab shows **zero** `llm` requests. The Console stays clean.
+
+Unit tests prove the same thing: `tests/unit/oracle.test.ts` stubs `fetch`
+and asserts it is never called when AI is off, and `tests/unit/hints.test.ts`
+asserts every level in `WORLDS` has authored hints for every tier and cause.
+
+---
+
+# Starter kit reference: the optional AI track
+
+## Optional AI track (up to +15% bonus): dynamic content
 
 > **How scoring works:** The base game accounts for 100% of the core rubric (`30% Gameplay, 25% Technical, 25% Creativity, 20% Craft`). Shipping a working runtime AI feature (generated levels, NPCs, or dialogue) earns **up to +15% bonus**, provided the game still plays normally when the model is slow, wrong, or offline.
 
-This guide is optional. The base game never imports an AI module and never makes a network request. Everything below is a seam you can wire in when ready.
+This is the starter kit's general guide. In Decodify, the Oracle (above) is wired in, but no AI module ever makes a network request unless `VITE_AI_BASE_URL` is set.
 
 ---
 

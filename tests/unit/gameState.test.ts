@@ -30,7 +30,11 @@ describe('gameState fresh level vs respawn', () => {
     expect(gameState.checkpoint).toBeUndefined();
     expect(gameState.shardsCollected.size).toBe(0);
     expect(gameState.levelStats.deaths).toBe(0);
+    // same-level retry keeps the cause for Oracle hints; another level clears it
+    expect(gameState.lastDeathCause).toBe('enemy');
+    gameState.freshLevel('2-2');
     expect(gameState.lastDeathCause).toBeNull();
+    gameState.freshLevel('2-1');
 
     gameState.checkpoint = { levelId: '2-1', x: 1, y: 2 };
     gameState.startLevel('2-2');
@@ -44,5 +48,17 @@ describe('gameState fresh level vs respawn', () => {
     gameState.loseLife();
     gameState.refillLives(3);
     expect(gameState.lives).toBe(3);
+  });
+
+  it('counts hint deaths across retries until the level is completed', () => {
+    gameState.startRun('2-2');
+    gameState.recordDeath('pit');
+    gameState.recordDeath('pit');
+    gameState.startRun('2-2'); // game over -> retry
+    gameState.recordDeath('pulse');
+    expect(gameState.levelStats.deaths).toBe(1);
+    expect(gameState.deathsForHints('2-2')).toBe(3);
+    gameState.clearHintDeaths('2-2');
+    expect(gameState.deathsForHints('2-2')).toBe(0);
   });
 });
