@@ -48,7 +48,7 @@ Touch devices receive automatic on-screen controls.
 | `2-4` | Frostbyte Peaks | Stack Overflow | `frost` | Vertical 34-row spire climb with alternating `0`/`1` mid-air stairs and spring launches. |
 | `3-1` | Core Dump | Root Access | `night` | Finale gauntlet combining every mechanic, 5 Data Shards + Root Firewall, Oracle farewell, and `"SIGNAL DECODED"` ending. |
 
-**World Progression:** Frostbyte Peaks unlocks after clearing Meadow World with at least ★4 of 6 (`starsToUnlock` in `src/levels/worlds.ts`); pressing **`U`** on Level Select bypasses it for judges.
+**World Progression:** Frostbyte Peaks unlocks after clearing Meadow World with at least ★4 of 6, and Core Dump unlocks after clearing Frostbyte Peaks with at least ★12 of 18 (`starsToUnlock` in `src/levels/worlds.ts`); pressing **`U`** on Level Select bypasses all gates for judges.
 
 ## Custom Mechanics
 
