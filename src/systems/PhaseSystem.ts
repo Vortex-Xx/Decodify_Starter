@@ -47,6 +47,8 @@ export class PhaseSystem {
     this.apply();
     sfx.play('phase');
     juice.ring(this.scene, at.x, at.y, RING_COLOR[target]);
+    // A faint wash in the new phase's colour: the whole world "changes key".
+    this.scene.screenTint(RING_COLOR[target], 0.12, 220);
     return true;
   }
 }

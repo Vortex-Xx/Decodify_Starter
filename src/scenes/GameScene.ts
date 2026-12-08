@@ -187,6 +187,7 @@ export class GameScene extends Phaser.Scene {
   private setupCamera(): void {
     const cam = this.cameras.main;
     const isTall = this.level.heightPx > GAME.HEIGHT + 64;
+    cam.setZoom(1); // a punch interrupted by a restart must not stick
     cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
     cam.startFollow(this.player, true, 0.14, isTall ? 0.16 : 0.14);
     cam.setDeadzone(isTall ? 110 : 130, isTall ? 56 : 82);
@@ -330,7 +331,37 @@ export class GameScene extends Phaser.Scene {
       sfx.play('gate');
       this.burst(gate.x, gate.y, 0xff5a6e, 16);
       this.cameras.main.shake(120, 0.004);
+      this.screenTint(0xff5a6e, 0.16, 260);
+      this.cameraPunch(1.045);
     }
+  }
+
+  /**
+   * Brief full-screen colour wash (phase flips, gate opens). The rectangle and
+   * its tween belong to this scene, so a restart cleans them up.
+   */
+  screenTint(color: number, alpha = 0.14, ms = 200): void {
+    const wash = this.add
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, color, alpha)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud - 1)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({
+      targets: wash,
+      alpha: 0,
+      duration: ms,
+      ease: 'Quad.easeOut',
+      onComplete: () => wash.destroy(),
+    });
+  }
+
+  /** Quick zoom in and settle back: a "camera punch" for big moments. */
+  private cameraPunch(zoom: number): void {
+    const cam = this.cameras.main;
+    cam.zoomTo(zoom, 80, 'Sine.easeOut', true, (_cam: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+      if (progress >= 1) cam.zoomTo(1, 260, 'Sine.easeInOut', true);
+    });
   }
 
   private handleCheckpoint(checkpoint: Checkpoint): void {
