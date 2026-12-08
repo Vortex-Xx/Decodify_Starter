@@ -16,6 +16,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
+import { PhaseSystem } from '@/systems/PhaseSystem';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
@@ -27,10 +28,13 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  phaseBlocks: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
   levelId?: string;
+  /** Set only by the death restart: keep checkpoint, shards and stats. */
+  respawn?: boolean;
 }
 
 /**
@@ -45,6 +49,7 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  phase!: PhaseSystem;
 
   private finished = false;
   private dying = false;
@@ -68,7 +73,10 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    // Death restarts respawn; every other entry (R, pause restart, level
+    // select, retry, next level) starts the level fresh.
+    if (data.respawn && gameState.currentLevelId === def.id) gameState.respawn();
+    else gameState.freshLevel(def.id);
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
@@ -83,7 +91,9 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      phaseBlocks: this.physics.add.staticGroup(),
     };
+    this.phase = new PhaseSystem(this);
 
     this.level = new LevelManager(this, def);
     this.level.build();
@@ -93,6 +103,7 @@ export class GameScene extends Phaser.Scene {
 
     this.setupCamera();
     this.setupCollisions();
+    this.phase.apply();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
     this.scene.launch(SCENES.HUD, { levelId: def.id });
@@ -124,6 +135,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    if (input.consumePhase()) this.flipPhase();
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -144,10 +156,12 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.groups.phaseBlocks);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
+    this.physics.add.collider(this.groups.enemies, this.groups.phaseBlocks);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
@@ -190,6 +204,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------- interaction */
+
+  private flipPhase(): void {
+    const body = this.player.body;
+    this.phase.tryFlip(
+      { x: body.x, y: body.y, width: body.width, height: body.height },
+      { x: this.player.x, y: this.player.y },
+    );
+  }
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
@@ -237,7 +259,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, respawn: true });
       else this.gameOver();
     });
   }

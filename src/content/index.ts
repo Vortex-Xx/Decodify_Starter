@@ -3,6 +3,8 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { PhaseBlock } from '@/entities/PhaseBlock';
+import { toPhase } from '@/logic/phase';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -42,6 +44,16 @@ registerEntity('npc.keeper', (scene, spec) => {
     // Optional: `"texture": "npc-smith"` in level JSON after preloading
     // `assets/npc-smith.png`. See docs/CHARACTERS.md.
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  });
+});
+
+/* ------------------------------------------- Signal Lost (CONTRACT §4) */
+
+registerEntity('block.phase', (scene, spec) => {
+  return new PhaseBlock(scene, spec.x, spec.y, {
+    phase: toPhase(spec.phase),
+    w: Number(spec.w ?? 1) || 1,
+    h: Number(spec.h ?? 1) || 1,
   });
 });
 

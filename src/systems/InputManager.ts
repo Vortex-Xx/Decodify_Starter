@@ -10,13 +10,16 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+/** Phase Shift. Never Shift: five taps opens the Windows Sticky Keys prompt. */
+const PHASE_KEYS = ['KeyX', 'KeyE'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...PHASE_KEYS]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
-  private touch = { left: false, right: false, jump: false };
+  private phaseQueued = false;
+  private touch = { left: false, right: false, jump: false, phase: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -31,6 +34,7 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (PHASE_KEYS.includes(event.code)) this.phaseQueued = true;
     }
   };
 
@@ -43,7 +47,7 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = false;
+    this.touch.left = this.touch.right = this.touch.jump = this.touch.phase = false;
   };
 
   get left(): boolean {
@@ -73,15 +77,24 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per Phase Shift press (`X` / `E`). */
+  consumePhase(): boolean {
+    if (!this.phaseQueued) return false;
+    this.phaseQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'phase', down: boolean): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
+    if (action === 'phase' && down) this.phaseQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.phaseQueued = false;
   }
 
   destroy(): void {
