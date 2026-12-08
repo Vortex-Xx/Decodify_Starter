@@ -6,6 +6,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { sfx } from '@/systems/AudioManager';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
+import { applyEarnedWorldUnlocks, gateForLevel } from '@/systems/WorldUnlocks';
 import { Button } from '@/ui/Button';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -50,7 +51,7 @@ export class ResultScene extends Phaser.Scene {
     const complete = data.outcome === 'complete';
     const isFinale = complete && data.levelId === '3-1';
     const level = getLevel(data.levelId);
-    const next = nextLevel(data.levelId);
+    const nextCandidate = nextLevel(data.levelId);
 
     const stars = complete ? computeStars(data, level) : 0;
     if (complete) {
@@ -65,6 +66,11 @@ export class ResultScene extends Phaser.Scene {
         stars,
       });
     }
+    // Star-gated worlds (src/logic/worldGate.ts): unlock what this run earned,
+    // and only offer "Next" when that level is really unlocked.
+    const newlyUnlocked = complete ? applyEarnedWorldUnlocks() : [];
+    const next = nextCandidate && save.isUnlocked(nextCandidate.id) ? nextCandidate : undefined;
+    const gate = complete && nextCandidate && !next ? gateForLevel(nextCandidate.id) : null;
     const best = save.bestFor(data.levelId);
 
     const bgColor = isFinale ? 0x091a2e : complete ? 0x0d2122 : 0x24111a;
@@ -166,6 +172,26 @@ export class ResultScene extends Phaser.Scene {
           fontFamily: GAME.MONO,
           fontSize: '12px',
           color: '#9fb4cc',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
+    const gateNote = gate
+      ? `${gate.worldName.toUpperCase()} LOCKED  ·  ★ ${gate.have}/${gate.need}  ·  replay levels for more stars`
+      : newlyUnlocked.length > 0
+        ? `★ NEW WORLD UNLOCKED: ${newlyUnlocked
+            .map((id) => gateForLevel(id)?.worldName ?? id)
+            .join(', ')
+            .toUpperCase()}`
+        : '';
+    if (gateNote) {
+      this.add
+        .text(GAME.WIDTH / 2, GAME.HEIGHT - 46, gateNote, {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: gate ? '#ffd166' : '#7ef2d0',
         })
         .setOrigin(0.5)
         .setDepth(DEPTH.overlay);

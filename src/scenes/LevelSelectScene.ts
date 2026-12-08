@@ -7,6 +7,7 @@ import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { sfx } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
+import { gateForLevel } from '@/systems/WorldUnlocks';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 
@@ -217,8 +218,13 @@ export class LevelSelectScene extends Phaser.Scene {
     const allLevels = WORLDS.flatMap((w) => w.levels);
     const totalStars = allLevels.reduce((sum, l) => sum + (save.bestFor(l.id)?.stars ?? 0), 0);
     const maxStars = allLevels.length * 3;
+    // Star gate (src/logic/worldGate.ts): say what this world needs.
+    const firstId = world.levels[0]?.id ?? '';
+    const gate = gateForLevel(firstId);
+    const gateText =
+      gate && !save.isUnlocked(firstId) ? `  ·  LOCKED: needs ★ ${gate.need} (you have ${gate.have})` : '';
     this.worldSubtitle?.setText(
-      `${world.name}  ·  ${unlockedCount}/${world.levels.length} unlocked  ·  ★ ${totalStars}/${maxStars}`,
+      `${world.name}  ·  ${unlockedCount}/${world.levels.length} unlocked  ·  ★ ${totalStars}/${maxStars}${gateText}`,
     );
 
     const count = world.levels.length;
@@ -302,8 +308,9 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    const cardGate = unlocked ? null : gateForLevel(level.id);
     const badge = this.add
-      .text(0, height / 2 - 22, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 22, unlocked ? 'PLAY' : cardGate ? `★ ${cardGate.need} NEEDED` : 'LOCKED', {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         fontStyle: 'bold',
@@ -352,7 +359,12 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!save.isUnlocked(level.id)) {
       sfx.play('phaseDenied');
       this.cameras.main.shake(120, 0.004);
-      this.flashToast(`SECTOR ${level.id} LOCKED — PRESS U TO UNLOCK ALL`);
+      const gate = gateForLevel(level.id);
+      this.flashToast(
+        gate
+          ? `${gate.worldName.toUpperCase()} NEEDS ★ ${gate.need} (YOU HAVE ${gate.have}) — EARN STARS, OR PRESS U`
+          : `SECTOR ${level.id} LOCKED — PRESS U TO UNLOCK ALL`,
+      );
       return;
     }
 

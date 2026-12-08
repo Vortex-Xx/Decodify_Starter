@@ -22,6 +22,12 @@ export interface World {
   id: number;
   name: string;
   levels: LevelDef[];
+  /**
+   * Stars (from all earlier worlds) needed to unlock this world's first level,
+   * on top of clearing the previous world. Omit for no gate. Rules live in
+   * `src/logic/worldGate.ts`; `U` on Level Select still unlocks everything.
+   */
+  starsToUnlock?: number;
 }
 
 export const WORLDS: World[] = [
@@ -36,6 +42,8 @@ export const WORLDS: World[] = [
   {
     id: 2,
     name: 'Frostbyte Peaks',
+    // 4 of the 6 Meadow stars: clear both levels with 2 or fewer deaths.
+    starsToUnlock: 4,
     levels: [
       level21 as unknown as LevelDef,
       level22 as unknown as LevelDef,

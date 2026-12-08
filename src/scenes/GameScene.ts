@@ -15,10 +15,12 @@ import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Shard } from '@/entities/Shard';
 import type { Spring } from '@/entities/Spring';
-import { getLevel, nextLevel } from '@/levels/worlds';
+import { getLevel, nextLevel, WORLDS } from '@/levels/worlds';
+import { canUnlockLevel } from '@/logic/worldGate';
 import { countShards, gateOpen } from '@/logic/shards';
 import { gameState } from '@/systems/GameState';
 import { assist } from '@/systems/Assist';
+import { starsOf } from '@/systems/WorldUnlocks';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { PhaseSystem } from '@/systems/PhaseSystem';
@@ -427,8 +429,10 @@ export class GameScene extends Phaser.Scene {
       score: gameState.score,
     });
 
+    // The first level of a star-gated world unlocks on the Result screen
+    // once this run's stars are recorded (src/logic/worldGate.ts).
     const next = nextLevel(this.levelDef.id);
-    if (next) save.unlock(next.id);
+    if (next && canUnlockLevel(WORLDS, next.id, starsOf)) save.unlock(next.id);
 
     bus.emit('level:complete', {
       levelId: this.levelDef.id,
