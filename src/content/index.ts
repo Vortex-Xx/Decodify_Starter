@@ -1,11 +1,15 @@
 import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { FirewallGate } from '@/entities/FirewallGate';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { PhaseBlock } from '@/entities/PhaseBlock';
+import { Shard } from '@/entities/Shard';
 import { toPhase } from '@/logic/phase';
+import { gateNeed, shardId } from '@/logic/shards';
+import { GAME } from '@/config/game';
 import { gameState } from '@/systems/GameState';
 import { Walker } from '@/entities/enemies/Walker';
 
@@ -63,6 +67,20 @@ registerEntity('checkpoint', (scene, spec) => {
   const cp = gameState.checkpoint;
   const reached = cp?.levelId === scene.levelDef.id && cp.x === spec.x && cp.y === spec.y;
   return new Checkpoint(scene, spec.x, spec.y, reached);
+});
+
+registerEntity('shard', (scene, spec) => {
+  // Factories get pixel centres; the id uses the original tile position.
+  const id = shardId(Math.floor(spec.x / GAME.TILE_SIZE), Math.floor(spec.y / GAME.TILE_SIZE));
+  return new Shard(scene, spec.x, spec.y, id, gameState.shardsCollected.has(id));
+});
+
+registerEntity('gate.firewall', (scene, spec) => {
+  return new FirewallGate(scene, spec.x, spec.y, {
+    w: Number(spec.w ?? 1) || 1,
+    h: Number(spec.h ?? 3) || 3,
+    need: gateNeed(spec.need),
+  });
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */

@@ -9,11 +9,14 @@ import { createPlayer } from '@/content/player';
 import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import type { FirewallGate } from '@/entities/FirewallGate';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
+import type { Shard } from '@/entities/Shard';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { countShards, gateOpen } from '@/logic/shards';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
@@ -31,6 +34,8 @@ export interface WorldGroups {
   platforms: Phaser.Physics.Arcade.Group;
   phaseBlocks: Phaser.Physics.Arcade.StaticGroup;
   checkpoints: Phaser.Physics.Arcade.StaticGroup;
+  shards: Phaser.Physics.Arcade.Group;
+  gates: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -95,11 +100,18 @@ export class GameScene extends Phaser.Scene {
       platforms: this.physics.add.group({ allowGravity: false }),
       phaseBlocks: this.physics.add.staticGroup(),
       checkpoints: this.physics.add.staticGroup(),
+      shards: this.physics.add.group({ allowGravity: false }),
+      gates: this.physics.add.staticGroup(),
     };
     this.phase = new PhaseSystem(this);
 
+    gameState.levelStats.shardsTotal = countShards(def.objects);
+    gameState.levelStats.shards = gameState.shardsCollected.size;
+
     this.level = new LevelManager(this, def);
     this.level.build();
+    // Re-evaluated on every (re)start: gates already satisfied stay open.
+    this.checkGates(false);
 
     const cp = gameState.checkpoint;
     const spawn =
@@ -123,6 +135,11 @@ export class GameScene extends Phaser.Scene {
       lives: gameState.lives,
       coins: gameState.coins,
       score: gameState.score,
+    });
+
+    bus.emit('shards:changed', {
+      shards: gameState.levelStats.shards,
+      total: gameState.levelStats.shardsTotal,
     });
 
     this.bindKeys();
@@ -164,11 +181,13 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
     this.physics.add.collider(this.player, this.groups.phaseBlocks);
+    this.physics.add.collider(this.player, this.groups.gates);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
     this.physics.add.collider(this.groups.enemies, this.groups.phaseBlocks);
+    this.physics.add.collider(this.groups.enemies, this.groups.gates);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
@@ -183,6 +202,10 @@ export class GameScene extends Phaser.Scene {
       // Hazards may name their own cause (e.g. pulse); spikes are the default.
       const cause = (object as { deathCause?: DeathCause }).deathCause ?? 'spikes';
       this.killPlayer(cause);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.shards, (_p, object) => {
+      this.handleShard(object as Shard);
     });
 
     this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
@@ -252,6 +275,27 @@ export class GameScene extends Phaser.Scene {
     if (!gameState.loseLife()) {
       gameState.recordDeath('enemy');
       this.gameOver();
+    }
+  }
+
+  private handleShard(shard: Shard): void {
+    if (!shard.collect()) return;
+    gameState.collectShard(shard.id);
+    this.burst(shard.x, shard.y, 0x7cf7d4, 8);
+    this.checkGates(true);
+  }
+
+  /** Open every gate whose `need` is met. `animate` is false on (re)start. */
+  private checkGates(animate: boolean): void {
+    const collected = gameState.shardsCollected.size;
+    for (const child of this.groups.gates.getChildren()) {
+      const gate = child as FirewallGate;
+      if (gate.opened || !gateOpen(collected, gate.need)) continue;
+      gate.open(animate);
+      if (!animate) continue;
+      bus.emit('gate:opened', { x: gate.x, y: gate.y });
+      this.burst(gate.x, gate.y, 0xff5a6e, 16);
+      this.cameras.main.shake(120, 0.004);
     }
   }
 

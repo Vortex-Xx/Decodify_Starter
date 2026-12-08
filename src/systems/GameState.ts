@@ -1,4 +1,5 @@
 import { bus } from '@/core/EventBus';
+import { SHARD_POINTS } from '@/logic/shards';
 import type { DeathCause, LevelStats, Phase } from '@/types';
 
 export interface CheckpointState {
@@ -86,6 +87,19 @@ class GameState {
     this.levelCoins += 1;
     this.addScore(10);
     bus.emit('coins:changed', { coins: this.coins });
+  }
+
+  /** Collect a shard by id. Returns false if it was already collected. */
+  collectShard(id: string): boolean {
+    if (this.shardsCollected.has(id)) return false;
+    this.shardsCollected.add(id);
+    this.levelStats.shards = this.shardsCollected.size;
+    this.addScore(SHARD_POINTS);
+    bus.emit('shards:changed', {
+      shards: this.levelStats.shards,
+      total: this.levelStats.shardsTotal,
+    });
+    return true;
   }
 
   /** Checkpoint refill (contract rule 3.5). */
