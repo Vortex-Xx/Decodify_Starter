@@ -47,6 +47,11 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(data: { levelId?: string }): void {
+    // Phaser reuses this scene instance on every launch. Drop references to the
+    // previous run's (now destroyed) shard widgets, or a shard-less level
+    // would call setText on a dead Text and crash.
+    this.shardsText = undefined;
+    this.shardGroup = undefined;
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
     const levelShardCount =
