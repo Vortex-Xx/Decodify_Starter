@@ -82,9 +82,9 @@ export class PauseScene extends Phaser.Scene {
     this.refreshAssistStatus();
 
     // Right column: controls cheat-sheet
-    const rightX = GAME.WIDTH / 2 + 170;
+    const rightX = GAME.WIDTH / 2 + 168;
     this.add
-      .rectangle(rightX, 294, 300, 240, 0x0f1a2d, 0.92)
+      .rectangle(rightX, 304, 332, 260, 0x0f1a2d, 0.92)
       .setStrokeStyle(2, 0x3fe0ff, 0.45)
       .setDepth(DEPTH.overlay - 1);
 
@@ -109,11 +109,11 @@ export class PauseScene extends Phaser.Scene {
       '~               Physics Tuning',
     ];
     this.add
-      .text(rightX - 130, 218, cheatSheet.join('\n'), {
+      .text(rightX - 148, 216, cheatSheet.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#dbe7ff',
-        lineSpacing: 11,
+        lineSpacing: 10,
       })
       .setOrigin(0, 0)
       .setDepth(DEPTH.overlay);

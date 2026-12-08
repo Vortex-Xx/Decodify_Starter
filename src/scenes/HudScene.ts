@@ -182,20 +182,26 @@ export class HudScene extends Phaser.Scene {
         this.refreshMuteLabel();
       });
 
-    // Assist mode badge (src/systems/Assist.ts), under the audio button.
+    // Assist mode badge (src/systems/Assist.ts), cleanly inside the top bar.
     const assistBadge = this.add
-      .text(896, 52, 'ASSIST', {
+      .text(612, 27, 'ASSIST', {
         fontFamily: GAME.MONO,
-        fontSize: '10px',
+        fontSize: '11px',
         fontStyle: 'bold',
-        color: '#ffd166',
-        backgroundColor: '#2a2210cc',
-        padding: { x: 5, y: 3 },
+        color: '#0b1220',
+        backgroundColor: '#ffd166',
+        padding: { x: 6, y: 3 },
       })
       .setOrigin(0.5)
+      .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setVisible(assist.enabled);
-    this.unsubscribers.push(bus.on('assist:changed', ({ on }) => assistBadge.setVisible(on)));
+    this.unsubscribers.push(
+      bus.on('assist:changed', ({ on }) => {
+        assistBadge.setVisible(on);
+        this.refreshStats();
+      }),
+    );
 
     this.add
       .text(938, 27, '❚❚', {
@@ -280,9 +286,13 @@ export class HudScene extends Phaser.Scene {
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`PTS ${gameState.score}`);
-    const filled = '♥'.repeat(Math.max(0, gameState.lives));
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
-    this.livesText.setText(filled + empty);
+    if (assist.enabled) {
+      this.livesText.setText('∞♥').setColor('#ffd166');
+    } else {
+      const filled = '♥'.repeat(Math.max(0, gameState.lives));
+      const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
+      this.livesText.setText(filled + empty).setColor('#ff6b81');
+    }
   }
 
   private refreshShards(): void {
