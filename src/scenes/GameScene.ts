@@ -67,6 +67,7 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  private deathBannerShown = false;
   private tuning?: TuningPanel;
   private lookAheadX = 0;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -87,6 +88,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.deathBannerShown = false;
     this.lookAheadX = 0;
     this.platformPrev.clear();
     // Death restarts respawn; every other entry (R, pause restart, level
@@ -411,6 +413,8 @@ export class GameScene extends Phaser.Scene {
     this.player.kill();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
+    this.fx.deathBanner(cause, !alive);
+    this.deathBannerShown = true;
 
     this.time.delayedCall(780, () => {
       if (alive) this.scene.restart({ levelId: this.levelDef.id, respawn: true });
@@ -418,9 +422,15 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private gameOver(): void {
+  private gameOver(cause: DeathCause = 'enemy'): void {
     if (this.finished) return;
-    this.time.delayedCall(120, () => this.finishRun('gameover'));
+    // Block the goal/other deaths while the banner plays.
+    this.dying = true;
+    if (!this.deathBannerShown) {
+      this.fx.deathBanner(cause, true);
+      this.deathBannerShown = true;
+    }
+    this.time.delayedCall(900, () => this.finishRun('gameover'));
   }
 
   private completeLevel(): void {
@@ -451,8 +461,12 @@ export class GameScene extends Phaser.Scene {
     sfx.play('win');
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
+    this.fx.clearBanner(
+      `${this.levelDef.id}  ${this.levelDef.name.toUpperCase()}  ·  SIGNAL RESTORED`,
+      resolveTheme(this.levelDef.theme).accent,
+    );
 
-    this.time.delayedCall(550, () => this.finishRun('complete'));
+    this.time.delayedCall(1250, () => this.finishRun('complete'));
   }
 
   private finishRun(outcome: RunResult['outcome']): void {
