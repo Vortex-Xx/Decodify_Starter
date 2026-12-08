@@ -25,11 +25,12 @@ On Windows PowerShell, use `npm.cmd` if script execution policy blocks `npm`. Op
 | **Phase Shift (flip `0` / `1`)** | **`X` or `E`** |
 | **Mute / unmute audio** | **`M`** |
 | Pause / controls cheat-sheet | `Esc` or `P` |
+| **Assist Mode toggle (inside Pause menu)** | **`H`** or click `ASSIST` toggle |
 | Fresh restart level (clears checkpoint & shards) | `R` |
 | Switch world tabs (Level Select) | `↑` / `↓`, `Q` / `E`, or click tab |
 | Quick-play level (Level Select) | `1`–`9` |
 | **Unlock all levels (Judge shortcut, Level Select)** | **`U`** |
-| **Generate Challenge Room (Level Select, AI track)** | **`G`** or click button |
+| **Generate Challenge Room prompt box (Level Select)** | **`G`** or click button |
 | Live physics tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the Title screen |
 
@@ -56,6 +57,7 @@ Touch devices receive automatic on-screen controls.
 - **Glitch Enemies (`enemy.glitch`):** Gravity-free stuttering cyber-bugs that move in short bursts then freeze and flicker along `x` or `y`; stompable for 150 points.
 - **Frost Pulse Beams (`hazard.pulse`):** Time-synced laser zones that flicker for 400ms as a fair telegraph before firing.
 - **Oracle NPC (`npc.oracle`):** Log-speaking sysadmin ghost providing authored hints and adaptive death-tier advice.
+- **Assist Mode (Accessibility — Pause Menu / `H`):** Persisted accessibility toggle (`localStorage` key `decodify.assist.v1`) that prevents life loss on death, slows Frost Pulse cycles (`1.6×` period with wider safe OFF window) and Glitch speed (`0.6×`), displays an `ASSIST` badge on the HUD, and marks assisted runs on the Result screen without overwriting personal best times.
 
 ## Craft & Polish
 
@@ -69,7 +71,8 @@ Touch devices receive automatic on-screen controls.
 > *"The model decides the wording and the room parameters; the game guarantees validity, solvability and playability."*
 
 - **Strict offline safety (`aiEnabled()`):** All AI network calls are gated behind `VITE_AI_BASE_URL`. When judges run without `.env.local`, **zero network requests are made** and the console stays completely free of errors.
-- **Graceful fallback:** The Oracle always starts with authored `[INFO]`/`[WARN]` fallback lines (upgraded asynchronously in the background only when an AI gateway responds), and Challenge Rooms fall back to seeded valid presets offline.
+- **Typed Challenge Room Requests (`G` on Level Select):** Pressing `G` (or clicking the Challenge Room button) opens a compact prompt overlay where players can type requests like `"hard, lots of phase blocks, frost"`. Online, the model selects room parameters and `buildRoom()` guarantees a valid, solvable layout; offline, a deterministic keyword decoder picks the closest matching preset with zero network calls.
+- **Graceful fallback:** The Oracle always starts with authored `[INFO]`/`[WARN]` fallback lines (upgraded asynchronously in the background only when an AI gateway responds), and Challenge Rooms fall back cleanly to keyword-matched valid presets offline.
 - **Running with a local gateway (optional):** Copy `.env.example` to `.env.local`, set `VITE_AI_BASE_URL=/llm/v1` and `FREELLMAPI_URL=http://localhost:3001` (or your OpenAI-compatible `/v1` endpoint), and restart `npm run dev`. Never commit `.env.local` or real API keys. See [docs/AI.md](docs/AI.md) for full details.
 
 ## Asset & Audio Credits
