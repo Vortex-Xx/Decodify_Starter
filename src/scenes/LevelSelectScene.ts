@@ -7,7 +7,7 @@ import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
 import { sfx } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
-import { gateForLevel } from '@/systems/WorldUnlocks';
+import { gateForLevel, goalAfterWorld } from '@/systems/WorldUnlocks';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 
@@ -47,6 +47,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private cardsLayer?: Phaser.GameObjects.Container;
   private worldSubtitle?: Phaser.GameObjects.Text;
   private statusToast?: Phaser.GameObjects.Text;
+  private goalText?: Phaser.GameObjects.Text;
   private challengeBg?: Phaser.GameObjects.Rectangle;
   private challengeLabel?: Phaser.GameObjects.Text;
   private generating = false;
@@ -91,6 +92,17 @@ export class LevelSelectScene extends Phaser.Scene {
     this.buildWorldTabs();
 
     this.cardsLayer = this.add.container(0, 0);
+    // Always-visible star goal for the next world (src/logic/worldGate.ts).
+    this.goalText = this.add
+      .text(GAME.WIDTH / 2, 391, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#ffd166',
+        backgroundColor: '#0b1220dd',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5);
     this.renderActiveWorld();
 
     this.buildChallengeButton();
@@ -223,6 +235,20 @@ export class LevelSelectScene extends Phaser.Scene {
     const gate = gateForLevel(firstId);
     const gateText =
       gate && !save.isUnlocked(firstId) ? `  ·  LOCKED: needs ★ ${gate.need} (you have ${gate.have})` : '';
+    const goal = goalAfterWorld(this.activeWorld);
+    const nextName = goal?.worldName.toUpperCase() ?? '';
+    this.goalText
+      ?.setText(
+        !goal
+          ? ''
+          : save.isUnlocked(WORLDS[this.activeWorld + 1]?.levels[0]?.id ?? '')
+            ? `★ ${goal.have}/${goal.need}  ·  ${nextName} UNLOCKED`
+            : goal.open
+              ? `★ ${goal.have}/${goal.need}  ·  CLEAR ${world.levels.at(-1)?.id ?? ''} TO UNLOCK ${nextName}`
+              : `EARN ★ ${goal.need} TO UNLOCK ${nextName}  ·  YOU HAVE ★ ${goal.have}`,
+      )
+      .setColor(goal?.open ? '#7ef2d0' : '#ffd166')
+      .setVisible(goal !== null);
     this.worldSubtitle?.setText(
       `${world.name}  ·  ${unlockedCount}/${world.levels.length} unlocked  ·  ★ ${totalStars}/${maxStars}${gateText}`,
     );

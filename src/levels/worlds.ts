@@ -54,6 +54,8 @@ export const WORLDS: World[] = [
   {
     id: 3,
     name: 'Core Dump',
+    // 12 of the 18 stars from Meadow + Frostbyte: 2 stars on every level.
+    starsToUnlock: 12,
     levels: [level31 as unknown as LevelDef],
   },
 ];

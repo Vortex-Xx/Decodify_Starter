@@ -48,6 +48,10 @@ describe('world star gates', () => {
     expect(canUnlockLevel(worlds, '2-2', low)).toBe(true);
   });
 
+  it('an ungated world unlocks once the previous world is cleared', () => {
+    expect(earnedWorldUnlocks(worlds, stars({}), cleared(['2-2']))).toEqual(['3-1']);
+  });
+
   it('earns the world once the previous world is cleared AND stars are enough', () => {
     const enough = stars({ '1-1': 2, '1-2': 2 });
     expect(earnedWorldUnlocks(worlds, enough, cleared(['1-1']))).toEqual([]);
@@ -57,11 +61,25 @@ describe('world star gates', () => {
     ).toEqual([]);
   });
 
-  it('the real Frostbyte Peaks gate is reachable (need <= stars available before it)', () => {
-    const index = WORLDS.findIndex((w) => w.name === 'Frostbyte Peaks');
-    const max = WORLDS.slice(0, index).reduce((n, w) => n + w.levels.length * 3, 0);
-    const required = WORLDS[index].starsToUnlock ?? 0;
-    expect(required).toBeGreaterThan(0);
-    expect(required).toBeLessThanOrEqual(max);
+  it('every world after the first is star-gated, and every gate is reachable', () => {
+    WORLDS.forEach((world, index) => {
+      if (index === 0) return;
+      const max = WORLDS.slice(0, index).reduce((n, w) => n + w.levels.length * 3, 0);
+      const required = world.starsToUnlock ?? 0;
+      expect(required, world.name).toBeGreaterThan(0);
+      expect(required, world.name).toBeLessThanOrEqual(max);
+    });
+  });
+
+  it('Core Dump: 2 stars on every earlier level is exactly enough', () => {
+    const index = WORLDS.findIndex((w) => w.name === 'Core Dump');
+    const twoEach = () => 2;
+    const allCleared = () => true;
+    expect(worldGate(WORLDS, index, twoEach).open).toBe(true);
+    expect(earnedWorldUnlocks(WORLDS, twoEach, allCleared)).toEqual(
+      expect.arrayContaining([WORLDS[index].levels[0].id]),
+    );
+    const oneLess = (id: string) => (id === '2-4' ? 1 : 2);
+    expect(worldGate(WORLDS, index, oneLess).open).toBe(false);
   });
 });

@@ -24,6 +24,16 @@ export interface LevelGate extends GateStatus {
   worldName: string;
 }
 
+/**
+ * The star goal shown while browsing world `index`: the gate of the NEXT
+ * world (null if there is none, or it has no gate).
+ */
+export function goalAfterWorld(index: number): LevelGate | null {
+  const next = WORLDS[index + 1];
+  const first = next?.levels[0]?.id;
+  return first ? gateForLevel(first) : null;
+}
+
 /** Star gate in front of `levelId` (only for the first level of a gated world). */
 export function gateForLevel(levelId: string): LevelGate | null {
   const index = worldStartingWith(WORLDS, levelId);

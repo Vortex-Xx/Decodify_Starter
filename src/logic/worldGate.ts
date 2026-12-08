@@ -67,8 +67,9 @@ export function canUnlockLevel(
 }
 
 /**
- * First levels of gated worlds that have now been EARNED: gate open and the
- * previous world's last level cleared. Call after stars are recorded.
+ * First levels of worlds that have now been EARNED: the previous world's last
+ * level cleared and (if the world is gated) enough stars. Call after stars
+ * are recorded; the Result screen is the single place worlds unlock.
  */
 export function earnedWorldUnlocks(
   worlds: readonly GateWorld[],
@@ -77,7 +78,7 @@ export function earnedWorldUnlocks(
 ): string[] {
   const out: string[] = [];
   worlds.forEach((world, index) => {
-    if (index === 0 || need(world) === 0) return;
+    if (index === 0) return;
     const first = world.levels[0]?.id;
     const prevLast = worlds[index - 1]?.levels.at(-1)?.id;
     if (!first || !prevLast || !clearedOf(prevLast)) return;
