@@ -1,10 +1,8 @@
 import type Phaser from 'phaser';
 
 /**
- * Textures for the "Signal Lost" entities (docs/CONTRACT.md section 7).
- *
- * SCAFFOLD PLACEHOLDERS drawn with the canvas API, mirroring
- * src/core/textures.ts. Teammate A restyles the drawings; keep the keys.
+ * Procedural canvas art for the "Signal Lost" entities (docs/CONTRACT.md section 7).
+ * Colour-blind safe: phase 0/1 blocks pair distinct hues with corner motifs and bold 0/1 glyphs.
  */
 export const CIPHER_TEX = {
   block0: 'cipher-block0',
@@ -38,94 +36,308 @@ function makeCanvas(
   texture.refresh();
 }
 
-function drawPhaseBlock(ctx: Ctx, color: string, glyph: string): void {
-  ctx.fillStyle = '#14202e';
+function drawPhaseBlock(ctx: Ctx, phase: 0 | 1): void {
+  const isZero = phase === 0;
+  const border = isZero ? PHASE_COLORS[0] : PHASE_COLORS[1];
+  const bg = isZero ? '#0b2236' : '#301809';
+  const bevel = isZero ? '#164566' : '#5e2f0f';
+  const hi = isZero ? '#b8f6ff' : '#ffe0ba';
+
+  // Dark outer backing for contrast against snow or sky
+  ctx.fillStyle = '#070e18';
   ctx.fillRect(0, 0, 32, 32);
-  ctx.strokeStyle = color;
+
+  // Core plate
+  ctx.fillStyle = bg;
+  ctx.fillRect(2, 2, 28, 28);
+
+  // Inner bevel top/left
+  ctx.fillStyle = bevel;
+  ctx.fillRect(3, 3, 26, 4);
+  ctx.fillRect(3, 3, 4, 26);
+
+  // Subtle scanlines
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  for (let y = 6; y < 28; y += 4) {
+    ctx.fillRect(4, y, 24, 1);
+  }
+
+  // Glowing perimeter frame
+  ctx.strokeStyle = border;
   ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, 30, 30);
-  ctx.fillStyle = color;
-  ctx.font = 'bold 20px monospace';
+  ctx.strokeRect(2, 2, 28, 28);
+
+  // Distinct corner accents (square brackets for 0, corner pips for 1)
+  ctx.fillStyle = hi;
+  if (isZero) {
+    ctx.fillRect(2, 2, 6, 2);
+    ctx.fillRect(2, 2, 2, 6);
+    ctx.fillRect(24, 2, 6, 2);
+    ctx.fillRect(28, 2, 2, 6);
+    ctx.fillRect(2, 28, 6, 2);
+    ctx.fillRect(2, 24, 2, 6);
+    ctx.fillRect(24, 28, 6, 2);
+    ctx.fillRect(28, 24, 2, 6);
+  } else {
+    ctx.fillRect(4, 4, 3, 3);
+    ctx.fillRect(25, 4, 3, 3);
+    ctx.fillRect(4, 25, 3, 3);
+    ctx.fillRect(25, 25, 3, 3);
+  }
+
+  // Crisp centered binary glyph with shadow
+  ctx.font = 'bold 19px ui-monospace, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(glyph, 16, 17);
+  ctx.fillStyle = '#050b14';
+  ctx.fillText(String(phase), 17, 18);
+  ctx.fillStyle = hi;
+  ctx.fillText(String(phase), 16, 17);
 }
 
 function drawGhost(ctx: Ctx): void {
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([4, 3]);
-  ctx.strokeRect(1, 1, 30, 30);
+  ctx.clearRect(0, 0, 32, 32);
+  // Subtle translucent blueprint fill + dark outer shadow so it reads on bright snow & dark night
+  ctx.fillStyle = 'rgba(15, 28, 48, 0.22)';
+  ctx.fillRect(2, 2, 28, 28);
+
+  ctx.strokeStyle = 'rgba(10, 18, 30, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([5, 4]);
+  ctx.strokeRect(2.5, 2.5, 27, 27);
+
+  ctx.strokeStyle = 'rgba(220, 245, 255, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  ctx.strokeRect(2.5, 2.5, 27, 27);
+  ctx.setLineDash([]);
+
+  // Corner ticks
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.fillRect(2, 2, 4, 2);
+  ctx.fillRect(26, 2, 4, 2);
+  ctx.fillRect(2, 28, 4, 2);
+  ctx.fillRect(26, 28, 4, 2);
 }
 
 function drawShard(ctx: Ctx): void {
-  ctx.fillStyle = '#7cf7d4';
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
+  ctx.clearRect(0, 0, 20, 24);
+
+  // Dark aura outline so crystal pops on snow
+  ctx.fillStyle = '#09202b';
   ctx.beginPath();
-  ctx.moveTo(10, 1);
-  ctx.lineTo(18, 10);
-  ctx.lineTo(10, 23);
-  ctx.lineTo(2, 10);
+  ctx.moveTo(10, 0);
+  ctx.lineTo(19, 10);
+  ctx.lineTo(10, 24);
+  ctx.lineTo(1, 10);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
+
+  // Main emerald-cyan crystal body
+  ctx.fillStyle = '#25d9b8';
+  ctx.beginPath();
+  ctx.moveTo(10, 2);
+  ctx.lineTo(17, 10);
+  ctx.lineTo(10, 22);
+  ctx.lineTo(3, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left bright highlight facet
+  ctx.fillStyle = '#8efce8';
+  ctx.beginPath();
+  ctx.moveTo(10, 2);
+  ctx.lineTo(10, 12);
+  ctx.lineTo(3, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lower right deep facet
+  ctx.fillStyle = '#129e88';
+  ctx.beginPath();
+  ctx.moveTo(10, 12);
+  ctx.lineTo(17, 10);
+  ctx.lineTo(10, 22);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner white sparkle core
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(9, 7, 2, 5);
+  ctx.fillRect(7, 9, 6, 1);
 }
 
 function drawGate(ctx: Ctx): void {
-  ctx.fillStyle = '#b3243b';
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Dark metallic side rails
+  ctx.fillStyle = '#2a0f18';
   ctx.fillRect(0, 0, 32, 32);
-  ctx.fillStyle = '#ff5a6e';
-  for (let y = 2; y < 32; y += 8) ctx.fillRect(2, y, 28, 3);
-  ctx.strokeStyle = '#ffd0d6';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, 30, 30);
+
+  // Inner glowing firewall barrier
+  ctx.fillStyle = '#b81d38';
+  ctx.fillRect(4, 0, 24, 32);
+
+  // Hot laser scan-bars
+  for (let y = 2; y < 32; y += 6) {
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(5, y, 22, 3);
+    ctx.fillStyle = '#ffd6de';
+    ctx.fillRect(8, y + 1, 16, 1);
+  }
+
+  // Side emitter rails with amber warning pips
+  ctx.fillStyle = '#471926';
+  ctx.fillRect(0, 0, 4, 32);
+  ctx.fillRect(28, 0, 4, 32);
+  ctx.fillStyle = '#ff9f3f';
+  ctx.fillRect(1, 5, 2, 4);
+  ctx.fillRect(29, 5, 2, 4);
+  ctx.fillRect(1, 21, 2, 4);
+  ctx.fillRect(29, 21, 2, 4);
+
+  // Subtle tile divider line
+  ctx.fillStyle = 'rgba(255, 214, 222, 0.35)';
+  ctx.fillRect(4, 0, 24, 1);
 }
 
-function drawCheckpoint(ctx: Ctx, flag: string): void {
-  ctx.fillStyle = '#d8dee9';
-  ctx.fillRect(4, 2, 3, 46);
-  ctx.fillStyle = '#5b6473';
-  ctx.fillRect(1, 44, 10, 4);
-  ctx.fillStyle = flag;
+function drawCheckpoint(ctx: Ctx, active: boolean): void {
+  ctx.clearRect(0, 0, 32, 48);
+
+  // Base pedestal
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(2, 42, 12, 6);
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(3, 42, 10, 2);
+
+  // Mast with highlight
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(6, 5, 4, 38);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(6, 5, 1, 38);
+
+  // Top beacon tip
+  ctx.fillStyle = active ? '#64f4ff' : '#475569';
+  ctx.fillRect(5, 2, 6, 4);
+  if (active) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(7, 3, 2, 2);
+  }
+
+  // Pennant flag
+  const flagMain = active ? '#2dd4bf' : '#64748b';
+  const flagHi = active ? '#99f6e4' : '#94a3b8';
+  const flagEdge = active ? '#0f766e' : '#334155';
+
+  ctx.fillStyle = flagEdge;
   ctx.beginPath();
-  ctx.moveTo(7, 4);
-  ctx.lineTo(28, 11);
-  ctx.lineTo(7, 18);
+  ctx.moveTo(10, 7);
+  ctx.lineTo(31, 14);
+  ctx.lineTo(10, 23);
   ctx.closePath();
   ctx.fill();
+
+  ctx.fillStyle = flagMain;
+  ctx.beginPath();
+  ctx.moveTo(10, 8);
+  ctx.lineTo(29, 14);
+  ctx.lineTo(10, 21);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = flagHi;
+  ctx.beginPath();
+  ctx.moveTo(10, 8);
+  ctx.lineTo(22, 12);
+  ctx.lineTo(10, 14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Signal wave arcs when active
+  if (active) {
+    ctx.strokeStyle = 'rgba(100, 244, 255, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(8, 4, 6, -Math.PI * 0.35, Math.PI * 0.15);
+    ctx.stroke();
+  }
 }
 
 function drawGlitch(ctx: Ctx): void {
-  ctx.fillStyle = '#c04cff';
-  ctx.fillRect(4, 6, 24, 20);
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Chromatic aberration glitch slices (cyan left, magenta right)
   ctx.fillStyle = '#3fe0ff';
-  ctx.fillRect(0, 10, 6, 4);
-  ctx.fillRect(26, 18, 6, 4);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(9, 11, 5, 5);
-  ctx.fillRect(18, 11, 5, 5);
-  ctx.fillStyle = '#14202e';
-  ctx.fillRect(11, 13, 2, 2);
-  ctx.fillRect(20, 13, 2, 2);
+  ctx.fillRect(1, 9, 6, 4);
+  ctx.fillRect(3, 19, 5, 3);
+  ctx.fillStyle = '#ff3fa4';
+  ctx.fillRect(25, 11, 6, 4);
+  ctx.fillRect(23, 20, 6, 3);
+
+  // Dark outline + jagged cyber-bug hull
+  ctx.fillStyle = '#140b24';
+  ctx.fillRect(5, 5, 22, 22);
+  ctx.fillStyle = '#7e22ce';
+  ctx.fillRect(6, 6, 20, 20);
+  ctx.fillStyle = '#a855f7';
+  ctx.fillRect(7, 7, 18, 7);
+
+  // Corrupt scanline notch across torso
+  ctx.fillStyle = '#1e1033';
+  ctx.fillRect(6, 17, 10, 2);
+  ctx.fillRect(18, 21, 8, 2);
+
+  // Fierce digital visor eyes
+  ctx.fillStyle = '#0f0720';
+  ctx.fillRect(8, 10, 16, 6);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(10, 11, 4, 4);
+  ctx.fillRect(18, 11, 4, 4);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(12, 12, 2, 2);
+  ctx.fillRect(20, 12, 2, 2);
+
+  // Little jagged antenna horns
+  ctx.fillStyle = '#d8b4fe';
+  ctx.fillRect(8, 3, 2, 3);
+  ctx.fillRect(22, 3, 2, 3);
 }
 
 function drawPulse(ctx: Ctx): void {
-  ctx.fillStyle = 'rgba(150, 230, 255, 0.55)';
-  ctx.fillRect(0, 0, 32, 32);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-  ctx.fillRect(14, 0, 4, 32);
+  ctx.clearRect(0, 0, 32, 32);
+
+  // Outer icy plasma aura
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+  ctx.fillRect(2, 0, 28, 32);
+
+  // Mid frost-laser column
+  ctx.fillStyle = 'rgba(103, 232, 249, 0.68)';
+  ctx.fillRect(7, 0, 18, 32);
+
+  // Hot white-cyan core filament
+  ctx.fillStyle = 'rgba(240, 253, 255, 0.94)';
+  ctx.fillRect(13, 0, 6, 32);
+
+  // Crisp frost-pulse horizontal energy rings
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillRect(4, 6, 24, 2);
+  ctx.fillRect(4, 22, 24, 2);
+
+  // Outer vertical danger edges
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.7)';
+  ctx.fillRect(2, 0, 1, 32);
+  ctx.fillRect(29, 0, 1, 32);
 }
 
 /** Register every CIPHER_TEX key. Safe to call more than once. */
 export function createCipherTextures(scene: Phaser.Scene): void {
-  makeCanvas(scene, CIPHER_TEX.block0, 32, 32, (c) => drawPhaseBlock(c, PHASE_COLORS[0], '0'));
-  makeCanvas(scene, CIPHER_TEX.block1, 32, 32, (c) => drawPhaseBlock(c, PHASE_COLORS[1], '1'));
+  makeCanvas(scene, CIPHER_TEX.block0, 32, 32, (c) => drawPhaseBlock(c, 0));
+  makeCanvas(scene, CIPHER_TEX.block1, 32, 32, (c) => drawPhaseBlock(c, 1));
   makeCanvas(scene, CIPHER_TEX.blockGhost, 32, 32, drawGhost);
   makeCanvas(scene, CIPHER_TEX.shard, 20, 24, drawShard);
   makeCanvas(scene, CIPHER_TEX.gate, 32, 32, drawGate);
-  makeCanvas(scene, CIPHER_TEX.checkpointOff, 32, 48, (c) => drawCheckpoint(c, '#6b7686'));
-  makeCanvas(scene, CIPHER_TEX.checkpointOn, 32, 48, (c) => drawCheckpoint(c, '#3fe0ff'));
+  makeCanvas(scene, CIPHER_TEX.checkpointOff, 32, 48, (c) => drawCheckpoint(c, false));
+  makeCanvas(scene, CIPHER_TEX.checkpointOn, 32, 48, (c) => drawCheckpoint(c, true));
   makeCanvas(scene, CIPHER_TEX.glitch, 32, 32, drawGlitch);
   makeCanvas(scene, CIPHER_TEX.pulse, 32, 32, drawPulse);
 }
