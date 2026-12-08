@@ -18,6 +18,7 @@ import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { countShards, gateOpen } from '@/logic/shards';
 import { gameState } from '@/systems/GameState';
+import { assist } from '@/systems/Assist';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { PhaseSystem } from '@/systems/PhaseSystem';
@@ -171,6 +172,7 @@ export class GameScene extends Phaser.Scene {
 
     // Only ticks while actually playing: pause stops update, so time stops too.
     gameState.levelStats.elapsedMs += delta;
+    if (assist.enabled) gameState.levelStats.assisted = true;
 
     if (input.consumePhase()) this.flipPhase();
     this.player.update(time, delta);

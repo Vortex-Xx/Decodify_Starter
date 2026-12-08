@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { CIPHER_TEX } from '@/core/cipherTextures';
+import { assistBeamTiming } from '@/logic/assist';
 import { rectsOverlap, type Rect } from '@/logic/phase';
 import {
   initialBound,
@@ -11,6 +12,7 @@ import {
 } from '@/logic/phaseBound';
 import { isOn, isTelegraphing, type PulseParams } from '@/logic/pulse';
 import type { GameScene } from '@/scenes/GameScene';
+import { assist } from '@/systems/Assist';
 import { sfx } from '@/systems/AudioManager';
 import { gameState } from '@/systems/GameState';
 import type { DeathCause, Phase } from '@/types';
@@ -90,7 +92,7 @@ export class PulseHazard extends Phaser.GameObjects.Rectangle {
   }
 
   private sync(time: number): void {
-    const { period, on, offset } = this.timing;
+    const { period, on, offset } = assistBeamTiming(this.timing, assist.enabled);
     const firing = isOn(time, period, on, offset);
     const warning = !firing && isTelegraphing(time, period, on, offset);
     if (this.bound !== null) {

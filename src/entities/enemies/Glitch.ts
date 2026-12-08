@@ -1,6 +1,7 @@
 import { GAME } from '@/config/game';
 import { CIPHER_TEX } from '@/core/cipherTextures';
 import { Enemy } from '@/entities/Enemy';
+import { assistGlitchSpeed } from '@/logic/assist';
 import { GLITCH_POINTS, glitchMoving, type GlitchParams } from '@/logic/glitch';
 import { rectsOverlap } from '@/logic/phase';
 import {
@@ -11,6 +12,7 @@ import {
   type BoundState,
 } from '@/logic/phaseBound';
 import type { GameScene } from '@/scenes/GameScene';
+import { assist } from '@/systems/Assist';
 import { gameState } from '@/systems/GameState';
 import type { Phase } from '@/types';
 
@@ -78,7 +80,8 @@ export class Glitch extends Enemy {
     if (pos >= this.max || blockedHigh) this.dir = -1;
 
     const moving = glitchMoving(time, this.offset);
-    const v = moving ? this.dir * this.speed : 0;
+    const speed = assistGlitchSpeed(this.speed, assist.enabled);
+    const v = moving ? this.dir * speed : 0;
     if (this.axis === 'x') this.body.setVelocity(v, 0);
     else this.body.setVelocity(0, v);
 

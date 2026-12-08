@@ -1,4 +1,6 @@
 import { bus } from '@/core/EventBus';
+import { livesAfterHit } from '@/logic/assist';
+import { assist } from '@/systems/Assist';
 import { SHARD_POINTS } from '@/logic/shards';
 import type { DeathCause, LevelStats, Phase } from '@/types';
 
@@ -10,7 +12,7 @@ export interface CheckpointState {
 }
 
 function emptyStats(): LevelStats {
-  return { deaths: 0, shards: 0, shardsTotal: 0, elapsedMs: 0, phaseUses: 0 };
+  return { deaths: 0, shards: 0, shardsTotal: 0, elapsedMs: 0, phaseUses: 0, assisted: false };
 }
 
 /**
@@ -137,7 +139,8 @@ class GameState {
 
   /** Returns true when the player still has lives left. */
   loseLife(): boolean {
-    this.lives = Math.max(0, this.lives - 1);
+    // Assist mode (src/logic/assist.ts): hits never cost a life.
+    this.lives = livesAfterHit(this.lives, assist.enabled);
     bus.emit('lives:changed', { lives: this.lives });
     return this.lives > 0;
   }

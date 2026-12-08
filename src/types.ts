@@ -64,6 +64,8 @@ export interface LevelStats {
   shardsTotal: number;
   elapsedMs: number;
   phaseUses: number;
+  /** True if assist mode was on at any point in this attempt. */
+  assisted?: boolean;
 }
 
 /** Theme colours + which tile textures to draw. */
@@ -97,6 +99,7 @@ export interface GameEvents {
   'shards:changed': { shards: number; total: number };
   'checkpoint:reached': { x: number; y: number };
   'gate:opened': { x: number; y: number };
+  'assist:changed': { on: boolean };
 }
 
 /** Result handed to the ResultScene. */
