@@ -94,9 +94,3 @@ Run `npm run check` before submission to verify Decodify identity strings, scan 
 | `npm run typecheck` | Run TypeScript strict check (`tsc --noEmit`) |
 | `npm test` | Run Vitest unit test suite |
 | `npm run build` | Build production bundle into `dist/` |
-
-## Team
-
-Built by a 2-person team for **Decode December 2026** following the shared interface in [docs/CONTRACT.md](docs/CONTRACT.md):
-- **Engine, Mechanics, Validator, Tests & AI:** Phase Shift system, checkpoints, shards/gates, enemies/hazards, unit tests, and AI integration.
-- **Levels, Art, Audio, UI & Docs:** World 2 & 3 level design, Cipher & entity procedural sprites, WebAudio SFX/music, multi-world UI/HUD/Results, and documentation.
