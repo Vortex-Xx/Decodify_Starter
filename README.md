@@ -3,6 +3,8 @@
 **Decodify: Signal Lost** is a Phaser 3 + TypeScript 2D platformer built for the **Decode December: Online Preliminary Hackathon**.
 Play as **Cipher**, a winter data-courier in a red scarf, flipping the world between binary phase **`0`** and phase **`1`** to restore corrupted relay towers across the Frostbyte Peaks.
 
+- **Live Playable Build:** https://vortex-xx.github.io/Decodify_Starter/ *(deployed automatically from `dist/` via GitHub Pages)*
+
 ## Quickstart
 
 Requires **Node 22.12+ LTS** (`node -v`).
@@ -48,6 +50,7 @@ Touch devices receive automatic on-screen controls.
 ## Custom Mechanics
 
 - **Phase Shift (`X` / `E`):** The world is always in phase `0` (cyan) or `1` (orange). `block.phase` blocks exist only in their phase; inactive blocks render as crisp dashed ghost outlines. A flip is **denied** if target-phase blocks overlap Cipher (buzz + shake, zero crush/softlock). Every level start and respawn resets cleanly to phase `0`.
+- **Phase-Bound Hazards (`phase: 0|1` on `enemy.glitch` & `hazard.pulse`):** Glitch bugs and Frost Pulse beams in `2-2`, `2-4`, and `3-1` can be bound to phase `0` or `1` — in the opposite phase they turn into harmless ghosts (cannot hurt you or be stomped), turning Phase Shift into an active survival tool across alternating laser corridors and aerial routes.
 - **Checkpoints (`checkpoint`):** Relay flags save your respawn point mid-level and refill lives to 3. Pressing `R` performs a full fresh restart.
 - **Data Shards & Firewall Gates (`shard`, `gate.firewall`):** Shards award +50 points, persist across checkpoint respawns, and dissolve matching Firewall Gates once collected (`shards >= need`).
 - **Glitch Enemies (`enemy.glitch`):** Gravity-free stuttering cyber-bugs that move in short bursts then freeze and flicker along `x` or `y`; stompable for 150 points.
@@ -59,7 +62,7 @@ Touch devices receive automatic on-screen controls.
 - **Pure WebAudio Synth & Chiptune Music (`src/systems/AudioManager.ts`):** Zero external audio files. 15 synthesized SFX cues (including distinct up/down sweeps for phase `1`/`0`, crystal shard arpeggio, gate dissolve cascade, and victory fanfare), a lookahead winter chiptune soundtrack with per-theme scales/tempos, and `M` mute persisted in `localStorage`.
 - **Original Procedural Art (`src/core/textures.ts`, `src/core/cipherTextures.ts`):** Red-scarf Cipher hero sheet (8 frames), colour-blind-safe `0`/`1` phase blocks (distinct hue + corner motif + glyph), snow-capped `frost`, circuit-trimmed `night`, and basalt `cave` tiles, relay beacon goal, and custom entity sprites.
 - **Atmosphere & Juice (`src/core/background.ts`, `src/systems/Juice.ts`):** Zero-allocation snowfall on `frost`/`night`, starfield on `night`, hitstop on stomps, dust puffs, floating pop-text, and expanding phase rings.
-- **Redesigned UI:** Multi-world tabbed Level Select (fits up to 5 levels per row in `960×540`), uncluttered HUD with live `0`/`1` phase badge, shard counter, timer, mute indicator, and event toasts; Pause screen with controls cheat-sheet; Result screen with 1–3 star ratings, best time persistence, and a dedicated `"SIGNAL DECODED"` ending after `3-1`.
+- **Redesigned UI:** Multi-world tabbed Level Select (fits up to 5 levels per row in `960×540`) displaying earned **stars (`★`)**, **best time**, and total campaign stars; uncluttered HUD with live `0`/`1` phase badge, shard counter, timer, mute indicator, and event toasts; Pause screen with controls cheat-sheet; Result screen with 1–3 star ratings and a dedicated `"SIGNAL DECODED"` ending after `3-1`.
 
 ## Runtime AI Integration & Offline Guarantee
 
