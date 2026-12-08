@@ -357,7 +357,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const idleText = aiEnabled()
       ? '[G]  CHALLENGE ROOM  (AI)'
-      : '[G]  CHALLENGE ROOM';
+      : '[G]  CHALLENGE ROOM  (PRESET)';
     const label = this.add
       .text(0, 0, idleText, {
         fontFamily: GAME.MONO,

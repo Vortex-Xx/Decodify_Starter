@@ -63,6 +63,7 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  private lookAheadX = 0;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -81,6 +82,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.lookAheadX = 0;
     this.platformPrev.clear();
     // Death restarts respawn; every other entry (R, pause restart, level
     // select, retry, next level) starts the level fresh.
@@ -91,7 +93,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE, def.theme);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -173,6 +175,7 @@ export class GameScene extends Phaser.Scene {
     if (input.consumePhase()) this.flipPhase();
     this.player.update(time, delta);
     this.carryRiders();
+    this.updateCameraLookAhead(delta);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer('pit');
   }
@@ -181,10 +184,19 @@ export class GameScene extends Phaser.Scene {
 
   private setupCamera(): void {
     const cam = this.cameras.main;
+    const isTall = this.level.heightPx > GAME.HEIGHT + 64;
     cam.setBounds(0, 0, this.level.widthPx, Math.max(this.level.heightPx, GAME.HEIGHT));
-    cam.startFollow(this.player, true, 0.14, 0.14);
-    cam.setDeadzone(150, 90);
+    cam.startFollow(this.player, true, 0.14, isTall ? 0.16 : 0.14);
+    cam.setDeadzone(isTall ? 110 : 130, isTall ? 56 : 82);
     cam.fadeIn(220, 0, 0, 0);
+  }
+
+  private updateCameraLookAhead(delta: number): void {
+    const vx = this.player.body.velocity.x;
+    const target = vx > 40 ? -52 : vx < -40 ? 52 : this.lookAheadX * 0.92;
+    const blend = Math.min(1, (delta / 1000) * 4.5);
+    this.lookAheadX += (target - this.lookAheadX) * blend;
+    this.cameras.main.followOffset.x = Math.round(this.lookAheadX);
   }
 
   private setupCollisions(): void {
@@ -287,6 +299,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!player.hurt(enemy.x, this.time.now)) return;
     sfx.play('hurt');
+    this.cameras.main.shake(95, 0.0055);
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) {
       gameState.recordDeath('enemy');
@@ -340,6 +353,8 @@ export class GameScene extends Phaser.Scene {
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     player.springBounce();
+    sfx.play('jump');
+    juice.ring(this, spring.x, spring.y, 0xff8ba5);
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
 

@@ -71,11 +71,14 @@ export class ResultScene extends Phaser.Scene {
       addSnowfall(this, 44, DEPTH.overlay - 1);
     }
 
+    const isChallenge = complete && data.levelId.startsWith('gen-');
     const heading = isFinale
       ? 'SIGNAL DECODED'
-      : complete
-        ? 'RELAY RESTORED'
-        : 'SIGNAL LOST';
+      : isChallenge
+        ? 'CHALLENGE CLEARED'
+        : complete
+          ? 'RELAY RESTORED'
+          : 'SIGNAL LOST';
     const headingColor = isFinale ? '#64f4ff' : complete ? '#7ef2d0' : '#ff9aa8';
 
     this.add
