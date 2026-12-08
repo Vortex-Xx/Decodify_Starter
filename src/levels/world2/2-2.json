@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Stomp stuttering Glitch bugs when they freeze. Watch the frost beam flicker before it fires.",
+  "hint": "Phase-bound glitches and frost beams turn into harmless ghosts in the opposite phase — press X!",
   "map": [
     ".....................................####..........##......................##...................",
     ".....................................####..........##......................##...................",
@@ -43,7 +43,7 @@
       "lines": [
         "[WARN] Packet loss detected across night relay 2-2.",
         "[INFO] Glitch bugs stutter mid-flight. Stomp during freeze.",
-        "[TIP] Frost beams flicker before firing — watch the pulse."
+        "[TIP] Phase-bound beams & bugs ghost out in the other phase."
       ]
     },
     {
@@ -100,7 +100,8 @@
       "h": 3,
       "period": 2600,
       "on": 1100,
-      "offset": 0
+      "offset": 0,
+      "phase": 0
     },
     {
       "type": "coin",
@@ -157,7 +158,8 @@
       "y": 11,
       "range": 2,
       "speed": 65,
-      "axis": "y"
+      "axis": "y",
+      "phase": 0
     },
     {
       "type": "hazard.pulse",
@@ -167,7 +169,8 @@
       "h": 3,
       "period": 2400,
       "on": 1000,
-      "offset": 600
+      "offset": 600,
+      "phase": 1
     },
     {
       "type": "coin",

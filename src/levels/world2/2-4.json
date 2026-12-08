@@ -164,7 +164,8 @@
       "y": 12,
       "range": 2,
       "speed": 65,
-      "axis": "y"
+      "axis": "y",
+      "phase": 1
     },
     {
       "type": "block.phase",
@@ -234,7 +235,8 @@
       "y": 5,
       "range": 3,
       "speed": 70,
-      "axis": "x"
+      "axis": "x",
+      "phase": 0
     },
     {
       "type": "block.phase",

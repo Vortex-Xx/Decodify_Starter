@@ -169,7 +169,8 @@
       "h": 3,
       "period": 2400,
       "on": 1000,
-      "offset": 0
+      "offset": 0,
+      "phase": 0
     },
     {
       "type": "coin",
@@ -189,7 +190,8 @@
       "h": 3,
       "period": 2400,
       "on": 1000,
-      "offset": 1200
+      "offset": 1200,
+      "phase": 1
     },
     {
       "type": "coin",
@@ -215,7 +217,8 @@
       "y": 8,
       "range": 2,
       "speed": 70,
-      "axis": "x"
+      "axis": "x",
+      "phase": 0
     },
     {
       "type": "gate.firewall",
