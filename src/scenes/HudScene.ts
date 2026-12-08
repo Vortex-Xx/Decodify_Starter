@@ -214,18 +214,23 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    // Hints/toasts sit on the bottom edge so they do not cover the play lane.
+    // On touch screens the on-screen buttons own the bottom edge, so keep the
+    // old, higher spot there.
+    const coarse =
+      typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 68, '', {
+      .text(GAME.WIDTH / 2, coarse ? GAME.HEIGHT - 68 : GAME.HEIGHT - 6, '', {
         fontFamily: GAME.FONT,
-        fontSize: '15px',
+        fontSize: '13px',
         fontStyle: 'bold',
         color: '#ffffff',
-        backgroundColor: '#09101ee0',
-        padding: { x: 14, y: 8 },
+        backgroundColor: '#09101ecc',
+        padding: { x: 12, y: 5 },
         align: 'center',
-        wordWrap: { width: 640 },
+        wordWrap: { width: 860 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, coarse ? 0.5 : 1)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
