@@ -37,4 +37,12 @@ describe('gameState fresh level vs respawn', () => {
     expect(gameState.checkpoint).toBeUndefined();
     expect(gameState.currentLevelId).toBe('2-2');
   });
+
+  it('refills lives at a checkpoint without lowering them', () => {
+    gameState.startRun('2-1');
+    gameState.loseLife();
+    gameState.loseLife();
+    gameState.refillLives(3);
+    expect(gameState.lives).toBe(3);
+  });
 });

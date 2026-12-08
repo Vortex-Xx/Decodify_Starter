@@ -6,6 +6,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -19,7 +20,7 @@ import { LevelManager } from '@/systems/LevelManager';
 import { PhaseSystem } from '@/systems/PhaseSystem';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
-import type { LevelDef, RunResult } from '@/types';
+import type { DeathCause, LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
@@ -29,6 +30,7 @@ export interface WorldGroups {
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
   phaseBlocks: Phaser.Physics.Arcade.StaticGroup;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -92,13 +94,18 @@ export class GameScene extends Phaser.Scene {
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
       phaseBlocks: this.physics.add.staticGroup(),
+      checkpoints: this.physics.add.staticGroup(),
     };
     this.phase = new PhaseSystem(this);
 
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    const cp = gameState.checkpoint;
+    const spawn =
+      cp && cp.levelId === def.id
+        ? { x: cp.x, y: cp.y }
+        : this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
@@ -139,7 +146,7 @@ export class GameScene extends Phaser.Scene {
     this.player.update(time, delta);
     this.carryRiders();
 
-    if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+    if (this.player.y > this.level.heightPx + 120) this.killPlayer('pit');
   }
 
   /* ------------------------------------------------------------- setup */
@@ -172,8 +179,14 @@ export class GameScene extends Phaser.Scene {
       this.handleEnemy(object as Enemy);
     });
 
-    this.physics.add.overlap(this.player, this.groups.hazards, () => {
-      this.killPlayer();
+    this.physics.add.overlap(this.player, this.groups.hazards, (_p, object) => {
+      // Hazards may name their own cause (e.g. pulse); spikes are the default.
+      const cause = (object as { deathCause?: DeathCause }).deathCause ?? 'spikes';
+      this.killPlayer(cause);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      this.handleCheckpoint(object as Checkpoint);
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
@@ -236,7 +249,23 @@ export class GameScene extends Phaser.Scene {
 
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    if (!gameState.loseLife()) {
+      gameState.recordDeath('enemy');
+      this.gameOver();
+    }
+  }
+
+  private handleCheckpoint(checkpoint: Checkpoint): void {
+    if (checkpoint.activated || this.dying) return;
+    checkpoint.activate();
+    gameState.checkpoint = {
+      levelId: this.levelDef.id,
+      x: checkpoint.spawnX,
+      y: checkpoint.spawnY,
+    };
+    gameState.refillLives(3);
+    bus.emit('checkpoint:reached', { x: checkpoint.spawnX, y: checkpoint.spawnY });
+    this.burst(checkpoint.x, checkpoint.y - 40, 0x3fe0ff, 10);
   }
 
   private handleSpring(spring: Spring): void {
@@ -250,9 +279,10 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------------- state */
 
-  private killPlayer(): void {
+  private killPlayer(cause: DeathCause): void {
     if (this.dying || this.finished) return;
     this.dying = true;
+    gameState.recordDeath(cause);
 
     this.player.kill();
     const alive = gameState.loseLife();

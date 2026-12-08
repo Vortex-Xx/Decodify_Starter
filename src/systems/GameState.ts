@@ -88,6 +88,12 @@ class GameState {
     bus.emit('coins:changed', { coins: this.coins });
   }
 
+  /** Checkpoint refill (contract rule 3.5). */
+  refillLives(max = 3): void {
+    this.lives = Math.max(this.lives, max);
+    bus.emit('lives:changed', { lives: this.lives });
+  }
+
   addScore(points: number): void {
     this.score += points;
     bus.emit('score:changed', { score: this.score });

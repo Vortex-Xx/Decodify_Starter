@@ -1,10 +1,12 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { PhaseBlock } from '@/entities/PhaseBlock';
 import { toPhase } from '@/logic/phase';
+import { gameState } from '@/systems/GameState';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -55,6 +57,12 @@ registerEntity('block.phase', (scene, spec) => {
     w: Number(spec.w ?? 1) || 1,
     h: Number(spec.h ?? 1) || 1,
   });
+});
+
+registerEntity('checkpoint', (scene, spec) => {
+  const cp = gameState.checkpoint;
+  const reached = cp?.levelId === scene.levelDef.id && cp.x === spec.x && cp.y === spec.y;
+  return new Checkpoint(scene, spec.x, spec.y, reached);
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
