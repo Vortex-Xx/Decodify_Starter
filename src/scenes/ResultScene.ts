@@ -57,8 +57,11 @@ export class ResultScene extends Phaser.Scene {
       save.recordBest(data.levelId, {
         coins: data.coins,
         score: data.score,
+        // Assisted runs never set a best time.
         bestTimeMs:
-          data.stats?.elapsedMs && data.stats.elapsedMs > 0 ? data.stats.elapsedMs : undefined,
+          !data.stats?.assisted && data.stats?.elapsedMs && data.stats.elapsedMs > 0
+            ? data.stats.elapsedMs
+            : undefined,
         stars,
       });
     }
@@ -127,7 +130,9 @@ export class ResultScene extends Phaser.Scene {
     const stats = data.stats;
     const rows: string[] = [];
     if (stats) {
-      rows.push(`Time            ${formatTime(stats.elapsedMs)}`);
+      // Assisted runs are marked (and never set a best time, see above).
+      const assistTag = stats.assisted ? '  (ASSIST)' : '';
+      rows.push(`Time            ${formatTime(stats.elapsedMs)}${assistTag}`);
       rows.push(`Deaths          ${stats.deaths}`);
       if (stats.shardsTotal > 0) {
         rows.push(`Shards          ${stats.shards} / ${stats.shardsTotal}`);

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { assist } from '@/systems/Assist';
 import { sfx } from '@/systems/AudioManager';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
@@ -9,6 +10,7 @@ import { Button } from '@/ui/Button';
 export class PauseScene extends Phaser.Scene {
   private levelId = '1-1';
   private muteStatus!: Phaser.GameObjects.Text;
+  private assistStatus!: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.PAUSE);
@@ -63,6 +65,22 @@ export class PauseScene extends Phaser.Scene {
       });
     this.refreshMuteStatus();
 
+    // Assist mode (accessibility): no lives lost, slower beams and glitches.
+    this.assistStatus = this.add
+      .text(leftX, 436, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#ffd166',
+        backgroundColor: '#132033dd',
+        padding: { x: 12, y: 7 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.toggleAssist());
+    this.refreshAssistStatus();
+
     // Right column: controls cheat-sheet
     const rightX = GAME.WIDTH / 2 + 170;
     this.add
@@ -85,6 +103,7 @@ export class PauseScene extends Phaser.Scene {
       'SPACE / W / Z   Jump',
       'X / E           Phase Shift (0/1)',
       'M               Mute / Unmute',
+      'H (paused)      Assist: no lives lost',
       'R               Full Restart',
       'ESC / P         Pause / Resume',
       '~               Physics Tuning',
@@ -100,7 +119,7 @@ export class PauseScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 32, 'ESC / P  resume      R  restart      M  mute      Q  quit', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 32, 'ESC / P  resume    R  restart    M  mute    H  assist    Q  quit', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -112,6 +131,19 @@ export class PauseScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-P', () => this.resume());
     this.input.keyboard?.on('keydown-R', () => this.restart());
     this.input.keyboard?.on('keydown-Q', () => this.quit());
+    this.input.keyboard?.on('keydown-H', () => this.toggleAssist());
+  }
+
+  private toggleAssist(): void {
+    assist.toggle();
+    sfx.play('select');
+    this.refreshAssistStatus();
+  }
+
+  private refreshAssistStatus(): void {
+    const on = assist.enabled;
+    this.assistStatus.setText(on ? 'ASSIST: ON     [H]' : 'ASSIST: OFF    [H]');
+    this.assistStatus.setColor(on ? '#ffd166' : '#9fb3c8');
   }
 
   override update(): void {

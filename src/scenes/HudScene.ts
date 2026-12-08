@@ -4,6 +4,7 @@ import { CIPHER_TEX, PHASE_COLORS } from '@/core/cipherTextures';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
+import { assist } from '@/systems/Assist';
 import { sfx } from '@/systems/AudioManager';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
@@ -180,6 +181,21 @@ export class HudScene extends Phaser.Scene {
         sfx.setMuted(!sfx.isMuted());
         this.refreshMuteLabel();
       });
+
+    // Assist mode badge (src/systems/Assist.ts), under the audio button.
+    const assistBadge = this.add
+      .text(896, 52, 'ASSIST', {
+        fontFamily: GAME.MONO,
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#ffd166',
+        backgroundColor: '#2a2210cc',
+        padding: { x: 5, y: 3 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud)
+      .setVisible(assist.enabled);
+    this.unsubscribers.push(bus.on('assist:changed', ({ on }) => assistBadge.setVisible(on)));
 
     this.add
       .text(938, 27, '❚❚', {
