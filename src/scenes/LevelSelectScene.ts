@@ -3,6 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
+import { sfx } from '@/systems/AudioManager';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
@@ -189,6 +190,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private setWorld(index: number): void {
     if (index === this.activeWorld) return;
+    sfx.play('select');
     this.activeWorld = index;
     this.selected = 0;
     this.refreshTabStyles();
@@ -312,6 +314,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private move(delta: number): void {
+    sfx.play('select');
     this.select(this.selected + delta);
   }
 
@@ -323,11 +326,13 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private startLevel(level: LevelDef): void {
     if (!save.isUnlocked(level.id)) {
+      sfx.play('phaseDenied');
       this.cameras.main.shake(120, 0.004);
       this.flashToast(`SECTOR ${level.id} LOCKED — PRESS U TO UNLOCK ALL`);
       return;
     }
 
+    sfx.play('select');
     gameState.startRun(level.id);
     this.scene.start(SCENES.GAME, { levelId: level.id });
   }
