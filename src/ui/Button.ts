@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME } from '@/config/game';
+import { DEPTH, GAME } from '@/config/game';
 
 export interface ButtonOptions {
   width?: number;
@@ -27,18 +27,21 @@ export class Button extends Phaser.GameObjects.Container {
     this.hover = options.primary ? 0x37bf80 : 0x3a465a;
 
     this.bg = scene.add.rectangle(0, 0, width, height, this.normal, 1).setOrigin(0.5);
-    this.bg.setStrokeStyle(2, 0x000000, 0.18);
+    this.bg.setStrokeStyle(2, 0xffffff, options.primary ? 0.35 : 0.2);
 
     this.labelText = scene.add
       .text(0, 0, label, {
         fontFamily: GAME.FONT,
         fontSize: '18px',
+        fontStyle: 'bold',
         color: '#f4f8ff',
       })
       .setOrigin(0.5);
 
     this.add([this.bg, this.labelText]);
     this.setSize(width, height);
+    this.setScrollFactor(0);
+    this.setDepth(DEPTH.overlay);
     this.setInteractive({ useHandCursor: true });
 
     this.on('pointerover', () => this.bg.setFillStyle(this.hover));
