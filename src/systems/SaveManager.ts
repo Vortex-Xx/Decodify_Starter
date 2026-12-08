@@ -11,6 +11,7 @@ export interface BestEntry {
   coins: number;
   score: number;
   bestTimeMs?: number;
+  stars?: number;
 }
 
 export interface SaveData {
@@ -133,6 +134,18 @@ export class SaveManager {
       next.bestTimeMs = newTime;
     } else if (prevTime !== undefined) {
       next.bestTimeMs = prevTime;
+    }
+    const prevStars = previous?.stars;
+    const newStars =
+      typeof entry.stars === 'number' && Number.isFinite(entry.stars) && entry.stars >= 0
+        ? Math.min(3, Math.floor(entry.stars))
+        : undefined;
+    if (prevStars !== undefined && newStars !== undefined) {
+      next.stars = Math.max(prevStars, newStars);
+    } else if (newStars !== undefined) {
+      next.stars = newStars;
+    } else if (prevStars !== undefined) {
+      next.stars = prevStars;
     }
     this.data.best[levelId] = next;
     this.persist();

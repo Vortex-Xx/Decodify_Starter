@@ -214,8 +214,11 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!world || world.levels.length === 0) return;
 
     const unlockedCount = world.levels.filter((l) => save.isUnlocked(l.id)).length;
+    const allLevels = WORLDS.flatMap((w) => w.levels);
+    const totalStars = allLevels.reduce((sum, l) => sum + (save.bestFor(l.id)?.stars ?? 0), 0);
+    const maxStars = allLevels.length * 3;
     this.worldSubtitle?.setText(
-      `${world.name}  ·  ${unlockedCount}/${world.levels.length} unlocked`,
+      `${world.name}  ·  ${unlockedCount}/${world.levels.length} unlocked  ·  ★ ${totalStars}/${maxStars}`,
     );
 
     const count = world.levels.length;
@@ -256,7 +259,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const titleSize = width < 180 ? '18px' : '21px';
     const name = this.add
-      .text(0, -26, level.name, {
+      .text(0, -34, level.name, {
         fontFamily: GAME.FONT,
         fontSize: titleSize,
         fontStyle: 'bold',
@@ -267,6 +270,18 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const best = save.bestFor(level.id);
+    const earnedStars = best?.stars ?? (best ? 1 : 0);
+    const starDisplay = best
+      ? '★'.repeat(earnedStars) + '☆'.repeat(Math.max(0, 3 - earnedStars))
+      : '☆☆☆';
+    const starsText = this.add
+      .text(0, 4, starDisplay, {
+        fontFamily: GAME.FONT,
+        fontSize: '18px',
+        color: best ? '#ffd166' : '#475569',
+      })
+      .setOrigin(0.5);
+
     const statsLines: string[] = [];
     if (best) {
       statsLines.push(`${best.coins} coins · ${best.score} pts`);
@@ -278,17 +293,17 @@ export class LevelSelectScene extends Phaser.Scene {
     }
 
     const stats = this.add
-      .text(0, 34, statsLines.join('\n'), {
+      .text(0, 40, statsLines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '11px',
         color: '#b9c9dd',
         align: 'center',
-        lineSpacing: 4,
+        lineSpacing: 3,
       })
       .setOrigin(0.5);
 
     const badge = this.add
-      .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 22, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
         fontSize: '14px',
         fontStyle: 'bold',
@@ -296,7 +311,7 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const container = this.add.container(x, y, [frame, accentBar, number, name, stats, badge]);
+    const container = this.add.container(x, y, [frame, accentBar, number, name, starsText, stats, badge]);
     container.setSize(width, height);
     container.setInteractive({ useHandCursor: true });
 

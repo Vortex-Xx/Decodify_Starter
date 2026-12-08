@@ -52,11 +52,14 @@ export class ResultScene extends Phaser.Scene {
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
 
-    if (complete && data.stats?.elapsedMs && data.stats.elapsedMs > 0) {
+    const stars = complete ? computeStars(data, level) : 0;
+    if (complete) {
       save.recordBest(data.levelId, {
         coins: data.coins,
         score: data.score,
-        bestTimeMs: data.stats.elapsedMs,
+        bestTimeMs:
+          data.stats?.elapsedMs && data.stats.elapsedMs > 0 ? data.stats.elapsedMs : undefined,
+        stars,
       });
     }
     const best = save.bestFor(data.levelId);
@@ -107,7 +110,6 @@ export class ResultScene extends Phaser.Scene {
 
     // Star rating on completion
     if (complete) {
-      const stars = computeStars(data, level);
       const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       this.add
         .text(GAME.WIDTH / 2, 174, starStr, {
