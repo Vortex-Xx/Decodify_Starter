@@ -49,7 +49,22 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'frost' | 'night';
+
+/** World phase for the Phase Shift mechanic (docs/CONTRACT.md section 3). */
+export type Phase = 0 | 1;
+
+/** Why the player last died. Used for stats and Oracle hints. */
+export type DeathCause = 'pit' | 'spikes' | 'enemy' | 'pulse';
+
+/** Per-level run statistics, shown on the Result screen. */
+export interface LevelStats {
+  deaths: number;
+  shards: number;
+  shardsTotal: number;
+  elapsedMs: number;
+  phaseUses: number;
+}
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -77,6 +92,11 @@ export interface GameEvents {
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
   'tuning:changed': { key: string; value: number };
+  'phase:changed': { phase: Phase };
+  'phase:denied': Record<string, never>;
+  'shards:changed': { shards: number; total: number };
+  'checkpoint:reached': { x: number; y: number };
+  'gate:opened': { x: number; y: number };
 }
 
 /** Result handed to the ResultScene. */
@@ -86,4 +106,5 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  stats?: LevelStats;
 }

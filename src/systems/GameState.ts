@@ -1,4 +1,16 @@
 import { bus } from '@/core/EventBus';
+import type { DeathCause, LevelStats, Phase } from '@/types';
+
+export interface CheckpointState {
+  levelId: string;
+  /** World pixels of the respawn point. */
+  x: number;
+  y: number;
+}
+
+function emptyStats(): LevelStats {
+  return { deaths: 0, shards: 0, shardsTotal: 0, elapsedMs: 0, phaseUses: 0 };
+}
 
 /**
  * Run state that must survive a scene restart: lives, coins, score.
@@ -15,17 +27,58 @@ class GameState {
   levelCoins = 0;
   currentLevelId = '';
 
+  /* --- Signal Lost state (docs/CONTRACT.md section 6). Teammate A reads only. --- */
+
+  /** Current world phase. Always 0 at level start and after every respawn. */
+  phase: Phase = 0;
+  levelStats: LevelStats = emptyStats();
+  lastDeathCause: DeathCause | null = null;
+  /** Last checkpoint touched in the current level, if any. */
+  checkpoint: CheckpointState | undefined = undefined;
+  /** Shard ids (`"x,y"` in tiles) collected in this level; survive respawns. */
+  shardsCollected = new Set<string>();
+
   startRun(levelId: string): void {
     this.lives = 3;
     this.coins = 0;
     this.score = 0;
-    this.startLevel(levelId);
+    this.freshLevel(levelId);
   }
 
-  /** Entering a new level keeps lives/score, resets per-level counters. */
+  /**
+   * Called by GameScene on every scene start (fresh entry AND death restart).
+   * Entering a different level starts it fresh; the same level is a respawn,
+   * so checkpoint, shards and stats are kept.
+   */
   startLevel(levelId: string): void {
+    if (levelId !== this.currentLevelId) this.freshLevel(levelId);
+    else this.respawn();
+  }
+
+  /**
+   * Start a level from scratch: clears checkpoint, shards, stats and phase.
+   * Use for Level Select entry, `R` restart, retry, and next level.
+   */
+  freshLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+    this.phase = 0;
+    this.levelStats = emptyStats();
+    this.lastDeathCause = null;
+    this.checkpoint = undefined;
+    this.shardsCollected = new Set<string>();
+  }
+
+  /** Restart after a death: keeps checkpoint, shards and stats; phase back to 0. */
+  respawn(): void {
+    this.levelCoins = 0;
+    this.phase = 0;
+  }
+
+  /** Record a death (call before restarting the scene). */
+  recordDeath(cause: DeathCause): void {
+    this.lastDeathCause = cause;
+    this.levelStats.deaths += 1;
   }
 
   addCoin(): void {
@@ -51,8 +104,7 @@ class GameState {
     this.lives = 3;
     this.coins = 0;
     this.score = 0;
-    this.levelCoins = 0;
-    this.currentLevelId = '';
+    this.freshLevel('');
   }
 }
 

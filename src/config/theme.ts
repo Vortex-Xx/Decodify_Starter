@@ -29,6 +29,21 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  // Placeholders (copied from cave/dusk). Teammate A restyles these.
+  frost: {
+    sky: 0x191a2b,
+    hillFar: 0x2b2d46,
+    hillNear: 0x3a3d5c,
+    cloud: 0x4b4e73,
+    accent: 0x8f7bd8,
+  },
+  night: {
+    sky: 0x3b2b57,
+    hillFar: 0x5b3f74,
+    hillNear: 0x7c4f7e,
+    cloud: 0xf0b8a8,
+    accent: 0xe38f5c,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {
