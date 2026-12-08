@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { aiEnabled } from '@/ai/client';
+import { generateChallengeRoom } from '@/ai/rooms';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
@@ -44,6 +46,9 @@ export class LevelSelectScene extends Phaser.Scene {
   private cardsLayer?: Phaser.GameObjects.Container;
   private worldSubtitle?: Phaser.GameObjects.Text;
   private statusToast?: Phaser.GameObjects.Text;
+  private challengeBg?: Phaser.GameObjects.Rectangle;
+  private challengeLabel?: Phaser.GameObjects.Text;
+  private generating = false;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
@@ -53,6 +58,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cards = [];
     this.tabs = [];
     this.selected = 0;
+    this.generating = false;
     this.activeWorld = Math.max(0, Math.min(data?.worldIndex ?? 0, Math.max(0, WORLDS.length - 1)));
 
     const firstThemeName = WORLDS[this.activeWorld]?.levels[0]?.theme ?? 'meadow';
@@ -86,20 +92,22 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cardsLayer = this.add.container(0, 0);
     this.renderActiveWorld();
 
+    this.buildChallengeButton();
+
     // Footer control bar
-    this.add.rectangle(GAME.WIDTH / 2, GAME.HEIGHT - 28, GAME.WIDTH, 42, 0x0b1220, 0.65);
-    const tabHint = WORLDS.length > 1 ? '↑↓/Q·E  world     ' : '';
+    this.add.rectangle(GAME.WIDTH / 2, GAME.HEIGHT - 26, GAME.WIDTH, 40, 0x0b1220, 0.7);
+    const tabHint = WORLDS.length > 1 ? '↑↓/Q·E world   ' : '';
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 28,
-        `${tabHint}← →  select     ENTER  play     1-9  quick play     U  unlock all     ESC  back`,
+        GAME.HEIGHT - 26,
+        `${tabHint}← → select   ENTER play   1-9 quick   G challenge   U unlock all   ESC back`,
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
     this.statusToast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 68, '', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT - 64, '', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#7ef2d0',
@@ -123,6 +131,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-E', () => this.switchWorld(1));
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
+    this.input.keyboard?.on('keydown-G', () => this.launchChallengeRoom());
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       this.scene.restart({ worldIndex: this.activeWorld, unlockedToast: true });
@@ -212,10 +221,10 @@ export class LevelSelectScene extends Phaser.Scene {
     const count = world.levels.length;
     const gap = count >= 5 ? 14 : count === 4 ? 18 : 26;
     const cardW = Math.min(220, Math.floor((GAME.WIDTH - 72 - gap * Math.max(0, count - 1)) / count));
-    const cardH = 210;
+    const cardH = 198;
     const totalW = count * cardW + Math.max(0, count - 1) * gap;
     const startX = GAME.WIDTH / 2 - totalW / 2 + cardW / 2;
-    const cardY = 292;
+    const cardY = 278;
 
     world.levels.forEach((level, idx) => {
       const x = startX + idx * (cardW + gap);
@@ -335,6 +344,59 @@ export class LevelSelectScene extends Phaser.Scene {
     sfx.play('select');
     gameState.startRun(level.id);
     this.scene.start(SCENES.GAME, { levelId: level.id });
+  }
+
+  private buildChallengeButton(): void {
+    const w = 310;
+    const h = 38;
+    const x = GAME.WIDTH / 2;
+    const y = 424;
+
+    const bg = this.add.rectangle(0, 0, w, h, 0x16243d, 0.94).setOrigin(0.5);
+    bg.setStrokeStyle(2, 0x7ef2ff, 0.78);
+
+    const idleText = aiEnabled()
+      ? '[G]  CHALLENGE ROOM  (AI)'
+      : '[G]  CHALLENGE ROOM';
+    const label = this.add
+      .text(0, 0, idleText, {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#7ef2ff',
+      })
+      .setOrigin(0.5);
+
+    const container = this.add.container(x, y, [bg, label]);
+    container.setSize(w, h);
+    container.setInteractive({ useHandCursor: true });
+    container.on('pointerover', () => {
+      if (!this.generating) bg.setFillStyle(0x213659, 0.98);
+    });
+    container.on('pointerout', () => {
+      if (!this.generating) bg.setFillStyle(0x16243d, 0.94);
+    });
+    container.on('pointerdown', () => this.launchChallengeRoom());
+
+    this.challengeBg = bg;
+    this.challengeLabel = label;
+  }
+
+  private launchChallengeRoom(): void {
+    if (this.generating) return;
+    this.generating = true;
+    sfx.play('select');
+
+    this.challengeBg?.setFillStyle(0x241d42, 0.98).setStrokeStyle(2, 0xffd166, 0.95);
+    this.challengeLabel?.setText('decoding...').setColor('#ffd166');
+
+    void generateChallengeRoom().then(({ levelId, source }) => {
+      this.generating = false;
+      if (!this.sys?.isActive()) return;
+      this.flashToast(source === 'ai' ? 'CHALLENGE ROOM DECODED (AI)' : 'CHALLENGE ROOM READY');
+      gameState.startRun(levelId);
+      this.scene.start(SCENES.GAME, { levelId });
+    });
   }
 
   private flashToast(message: string): void {

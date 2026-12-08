@@ -27,7 +27,7 @@ On Windows PowerShell, use `npm.cmd` if script execution policy blocks `npm`. Op
 | Switch world tabs (Level Select) | `↑` / `↓`, `Q` / `E`, or click tab |
 | Quick-play level (Level Select) | `1`–`9` |
 | **Unlock all levels (Judge shortcut, Level Select)** | **`U`** |
-| **Generate Challenge Room (Level Select, AI track)** | **`G`** *(when AI room generator is active)* |
+| **Generate Challenge Room (Level Select, AI track)** | **`G`** or click button |
 | Live physics tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the Title screen |
 
