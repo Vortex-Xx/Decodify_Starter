@@ -48,6 +48,8 @@ Touch devices receive automatic on-screen controls.
 | `2-4` | Frostbyte Peaks | Stack Overflow | `frost` | Vertical 34-row spire climb with alternating `0`/`1` mid-air stairs and spring launches. |
 | `3-1` | Core Dump | Root Access | `night` | Finale gauntlet combining every mechanic, 5 Data Shards + Root Firewall, Oracle farewell, and `"SIGNAL DECODED"` ending. |
 
+**World Progression:** Frostbyte Peaks unlocks after clearing Meadow World with at least ★4 of 6 (`starsToUnlock` in `src/levels/worlds.ts`); pressing **`U`** on Level Select bypasses it for judges.
+
 ## Custom Mechanics
 
 - **Phase Shift (`X` / `E`):** The world is always in phase `0` (cyan) or `1` (orange). `block.phase` blocks exist only in their phase; inactive blocks render as crisp dashed ghost outlines. A flip is **denied** if target-phase blocks overlap Cipher (buzz + shake, zero crush/softlock). Every level start and respawn resets cleanly to phase `0`.
